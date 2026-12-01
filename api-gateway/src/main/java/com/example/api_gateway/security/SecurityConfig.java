@@ -51,6 +51,8 @@ public class SecurityConfig {
             .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
             .cors(c -> c.configurationSource(cors))
             .headers(h -> h
+                // HSTS obligaría al navegador a usar HTTPS en todos los proyectos de localhost
+                .hsts(ServerHttpSecurity.HeaderSpec.HstsSpec::disable)
                 .frameOptions(f -> f.mode(Mode.DENY))
                 .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER))
                 .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'")))

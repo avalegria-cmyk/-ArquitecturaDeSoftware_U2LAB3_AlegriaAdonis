@@ -1,5 +1,5 @@
 // Todas las solicitudes pasan por el API Gateway
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const API_URL = import.meta.env.VITE_API_URL || 'https://localhost:3000';
 const CLAVE = 'sesion';
 
 // sessionStorage se borra al cerrar la pestaña

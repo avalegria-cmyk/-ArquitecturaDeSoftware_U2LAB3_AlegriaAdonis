@@ -5,7 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 # Dirección del API Gateway que usará el navegador
-ARG VITE_API_URL=http://localhost:3000
+ARG VITE_API_URL=https://localhost:3000
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build && sed -i "s|__API_URL__|$VITE_API_URL|" nginx.conf
 

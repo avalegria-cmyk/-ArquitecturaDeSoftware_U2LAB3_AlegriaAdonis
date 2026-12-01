@@ -1,6 +1,11 @@
 # Funciones que comparten las pruebas. Este archivo no se ejecuta solo.
 cd "$(dirname "${BASH_SOURCE[0]}")/../.." || exit 1
-API=${API:-http://localhost:3000}
+API=${API:-https://localhost:3000}
+WEB=${WEB:-https://localhost:8080}
+CA=secrets/tls_ca.pem
+
+# Todas las solicitudes comprueban el certificado con la CA local
+curl() { command curl --cacert "$CA" "$@"; }
 JSON='Content-Type: application/json'
 
 # Lee la contraseña del archivo que Git no guarda. Nunca se muestra en pantalla

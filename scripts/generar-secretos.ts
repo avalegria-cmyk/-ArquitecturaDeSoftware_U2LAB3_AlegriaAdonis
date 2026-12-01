@@ -46,7 +46,7 @@ guardar(".env", [
   `MONGO_PASSWORD=${mongo}`,
   `ADMIN_PASSWORD_HASH='${hashAdmin}'`,
   `USUARIO_PASSWORD_HASH='${hashUsuario}'`,
-  "CORS_ALLOWED_ORIGIN=http://localhost:8080",
+  "CORS_ALLOWED_ORIGIN=https://localhost:8080",
 ]);
 
 // 3. .env de cada proyecto (ejecución local, sin Docker)
