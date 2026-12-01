@@ -121,12 +121,15 @@ services:
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Ejecuta bun scripts/generar-secretos.ts}
       USUARIO_PASSWORD_HASH: ${USUARIO_PASSWORD_HASH:?Ejecuta bun scripts/generar-secretos.ts}
+      AUDIT_DIR: /app/logs
       CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-https://localhost:8080}
     secrets:
       - jwt_private
       - jwt_public
       - tls_cert
       - tls_key
+    volumes:
+      - auditoria_data:/app/logs
     ports:
       - "3000:3000"
     depends_on:
@@ -171,6 +174,7 @@ volumes:
   postgres_data:
   mongodb_data:
   producto_data:
+  auditoria_data:
 
 secrets:
   jwt_private:

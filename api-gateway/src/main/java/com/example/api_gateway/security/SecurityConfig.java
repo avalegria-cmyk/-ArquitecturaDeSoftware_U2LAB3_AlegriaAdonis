@@ -56,6 +56,9 @@ public class SecurityConfig {
                 .frameOptions(f -> f.mode(Mode.DENY))
                 .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER))
                 .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'")))
+            // La auditoría va primero para registrar también los accesos rechazados
+            .addFilterAt(new AuditoriaFilter(), SecurityWebFiltersOrder.FIRST)
+            .addFilterAfter(AuditoriaFilter::identificar, SecurityWebFiltersOrder.AUTHENTICATION)
             .addFilterAfter(new RateLimitFilter(limiteGeneral, limiteLogin), SecurityWebFiltersOrder.CORS)
             // RBAC: las reglas se revisan de arriba hacia abajo
             .authorizeExchange(auth -> auth

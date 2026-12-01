@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ServerWebExchange;
+
+import com.example.api_gateway.security.AuditoriaFilter;
 
 import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
@@ -29,7 +32,12 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public Mono<ResponseEntity<Map<String, Object>>> login(@RequestBody LoginRequest datos) {
+    public Mono<ResponseEntity<Map<String, Object>>> login(@RequestBody LoginRequest datos,
+            ServerWebExchange exchange) {
+        // La auditoría solo recibe el nombre de usuario, nunca la contraseña
+        if (datos.usuario() != null) {
+            exchange.getAttributes().put(AuditoriaFilter.USUARIO, datos.usuario());
+        }
         // BCrypt solo usa 72 bytes, por eso se limita el tamaño de la contraseña
         if (datos.usuario() == null || datos.contrasena() == null
                 || datos.usuario().isBlank() || datos.contrasena().isBlank()
