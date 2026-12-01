@@ -1,0 +1,13 @@
+$ docker compose logs --no-log-prefix --tail 4 servicio-producto
+INFO:     192.168.16.6:53770 - "GET /api/productos/2 HTTP/1.1" 200 OK
+INFO:     192.168.16.7:57148 - "GET /api/productos HTTP/1.1" 200 OK
+INFO:     192.168.16.7:57148 - "GET /api/productos HTTP/1.1" 200 OK
+INFO:     192.168.16.7:57148 - "GET /api/productos HTTP/1.1" 200 OK
+
+$ docker compose logs --no-log-prefix --no-color --tail 1 servicio-factura
+[Nest] 19  - 12/01/2026, 5:42:52 PM     LOG [NestApplication] Nest application successfully started +4ms
+
+$ docker compose logs --no-log-prefix --tail 2 api-gateway | cut -c1-150
+2026-12-01T17:42:53.349Z  INFO 1 --- [api-gateway] [           main] o.s.boot.reactor.netty.NettyWebServer    : Netty started on port 3000 (http)
+2026-12-01T17:42:53.394Z  INFO 1 --- [api-gateway] [           main] c.e.api_gateway.ApiGatewayApplication    : Started ApiGatewayApplication in 0.958
+

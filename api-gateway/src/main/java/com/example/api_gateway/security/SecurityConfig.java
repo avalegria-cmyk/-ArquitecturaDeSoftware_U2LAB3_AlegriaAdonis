@@ -1,0 +1,105 @@
+package com.example.api_gateway.security;
+
+import java.util.List;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
+import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
+import org.springframework.security.config.web.server.ServerHttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
+import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
+import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverterAdapter;
+import org.springframework.security.web.server.SecurityWebFilterChain;
+import org.springframework.security.web.server.ServerAuthenticationEntryPoint;
+import org.springframework.security.web.server.authorization.ServerAccessDeniedHandler;
+import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
+import org.springframework.security.web.server.header.ReferrerPolicyServerHttpHeadersWriter.ReferrerPolicy;
+import org.springframework.security.web.server.header.XFrameOptionsServerHttpHeadersWriter.Mode;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
+
+@Configuration
+@EnableWebFluxSecurity
+public class SecurityConfig {
+
+    private static final String ADMIN = "ADMINISTRADOR";
+    private static final String USUARIO = "USUARIO";
+
+    @Bean
+    SecurityWebFilterChain seguridad(ServerHttpSecurity http,
+            UrlBasedCorsConfigurationSource cors,
+            @Value("${app.rate-limit.general}") int limiteGeneral,
+            @Value("${app.rate-limit.login}") int limiteLogin) {
+
+        ServerAuthenticationEntryPoint sinSesion = (exchange, error) -> JsonResponse.error(
+            exchange.getResponse(), HttpStatus.UNAUTHORIZED, "Debes iniciar sesión o tu token no es válido");
+        ServerAccessDeniedHandler sinPermiso = (exchange, error) -> JsonResponse.error(
+            exchange.getResponse(), HttpStatus.FORBIDDEN, "No tienes permiso para realizar esta operación");
+
+        return http
+            // No se usan cookies ni sesiones: cada solicitud lleva su JWT
+            .csrf(ServerHttpSecurity.CsrfSpec::disable)
+            .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
+            .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
+            .logout(ServerHttpSecurity.LogoutSpec::disable)
+            .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
+            .cors(c -> c.configurationSource(cors))
+            .headers(h -> h
+                .frameOptions(f -> f.mode(Mode.DENY))
+                .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER))
+                .contentSecurityPolicy(c -> c.policyDirectives("default-src 'none'; frame-ancestors 'none'")))
+            .addFilterAfter(new RateLimitFilter(limiteGeneral, limiteLogin), SecurityWebFiltersOrder.CORS)
+            // RBAC: las reglas se revisan de arriba hacia abajo
+            .authorizeExchange(auth -> auth
+                .pathMatchers(HttpMethod.GET, "/").permitAll()
+                .pathMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .pathMatchers(HttpMethod.GET, "/api/**").hasAnyRole(ADMIN, USUARIO)
+                .pathMatchers(HttpMethod.POST, "/api/facturas", "/api/facturas/*/detalle").hasAnyRole(ADMIN, USUARIO)
+                .pathMatchers(HttpMethod.PATCH, "/api/facturas/*/detalle/*").hasAnyRole(ADMIN, USUARIO)
+                .pathMatchers("/api/**").hasRole(ADMIN)
+                .anyExchange().authenticated())
+            .exceptionHandling(e -> e
+                .authenticationEntryPoint(sinSesion)
+                .accessDeniedHandler(sinPermiso))
+            .oauth2ResourceServer(o -> o
+                .authenticationEntryPoint(sinSesion)
+                .accessDeniedHandler(sinPermiso)
+                .jwt(j -> j.jwtAuthenticationConverter(convertidorRoles())))
+            .build();
+    }
+
+    // Convierte "rol": "ADMINISTRADOR" en ROLE_ADMINISTRADOR
+    private ReactiveJwtAuthenticationConverterAdapter convertidorRoles() {
+        JwtGrantedAuthoritiesConverter roles = new JwtGrantedAuthoritiesConverter();
+        roles.setAuthoritiesClaimName("rol");
+        roles.setAuthorityPrefix("ROLE_");
+        JwtAuthenticationConverter convertidor = new JwtAuthenticationConverter();
+        convertidor.setJwtGrantedAuthoritiesConverter(roles);
+        return new ReactiveJwtAuthenticationConverterAdapter(convertidor);
+    }
+
+    // Solo el frontend puede llamar a la API desde un navegador
+    @Bean
+    UrlBasedCorsConfigurationSource corsSource(@Value("${app.cors.allowed-origin}") String origen) {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of(origen));
+        config.setAllowedMethods(List.of("GET", "POST", "PATCH", "DELETE"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        config.setExposedHeaders(List.of("Retry-After"));
+        config.setMaxAge(3600L);
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/**", config);
+        return source;
+    }
+
+    @Bean
+    PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+}

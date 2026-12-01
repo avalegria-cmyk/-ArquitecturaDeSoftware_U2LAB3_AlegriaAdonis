@@ -1,0 +1,11 @@
+$ cd servicio-cliente && bun test 2>&1 | grep -vE '^$'; cd ..
+bun test v1.4.4 (38afee6c8)
+ 9 pass
+ 0 fail
+ 35 expect() calls
+Ran 9 tests across 1 file. [457.00ms]
+
+$ cd servicio-factura && npm test 2>&1 | grep -E 'Test Files|Tests'; cd ..
+ Test Files  1 passed (1)
+      Tests  6 passed (6)
+

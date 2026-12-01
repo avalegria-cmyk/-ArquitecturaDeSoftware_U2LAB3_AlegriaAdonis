@@ -1,0 +1,33 @@
+--- PostgreSQL (clientes)
+ codigo | nombre | apellido |       correo       |  telefono  
+--------+--------+----------+--------------------+------------
+      3 | Carlos | Mora     | carlos@example.com | 0987654321
+(1 row)
+
+--- SQLite (productos)
+codigo  nombre   descripcion  precio  stock
+------  -------  -----------  ------  -----
+     1  Teclado  Mecánico       45.5      8
+
+--- MongoDB (facturas)
+[
+  {
+    _id: ObjectId('6b0f058c41d923cc773ab6f0'),
+    codigo: 'L001',
+    fecha: ISODate('2026-12-01T00:00:00.000Z'),
+    cod_cliente: 3,
+    detalles_facturas: [
+      {
+        codigo: 1,
+        cod_producto: 1,
+        cantidad: 2,
+        precio: 45.5,
+        subtotal: 91
+      }
+    ],
+    total: 91,
+    descuento: 0,
+    iva: 13.65,
+    total_a_pagar: 104.65
+  }
+]

@@ -1,0 +1,172 @@
+name: microservices_alegria_tapia
+
+# Protección que comparten las aplicaciones: sin privilegios y sin escritura en disco
+x-app-segura: &app-segura
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  pids_limit: 200
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: cliente
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta bun scripts/generar-secretos.ts}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cliente"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  mongodb:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Ejecuta bun scripts/generar-secretos.ts}
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - microservices-network
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  servicio-cliente:
+    <<: *app-segura
+    build: ./servicio-cliente
+    environment:
+      PORT: 3001
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: cliente
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+    secrets:
+      - jwt_public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - microservices-network
+
+  servicio-producto:
+    <<: *app-segura
+    build: ./servicio-producto
+    environment:
+      DATABASE_URL: sqlite:///./data/db_producto.db
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+    secrets:
+      - jwt_public
+    volumes:
+      - producto_data:/app/data
+    networks:
+      - microservices-network
+
+  servicio-factura:
+    <<: *app-segura
+    build: ./servicio-factura
+    environment:
+      PORT: 3003
+      DATABASE_URL: mongodb://root:${MONGO_PASSWORD}@mongodb:27017/factura?authSource=admin
+      CLIENTE_SERVICE_URL: http://servicio-cliente:3001/api/clientes
+      PRODUCTO_SERVICE_URL: http://servicio-producto:3002/api/productos
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+      NPM_CONFIG_CACHE: /tmp/.npm
+    secrets:
+      - jwt_public
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      servicio-cliente:
+        condition: service_started
+      servicio-producto:
+        condition: service_started
+    networks:
+      - microservices-network
+
+  # Única entrada a los microservicios
+  api-gateway:
+    <<: *app-segura
+    build: ./api-gateway
+    environment:
+      SERVER_PORT: 3000
+      CLIENTE_SERVICIO_URL: http://servicio-cliente:3001
+      PRODUCTO_SERVICIO_URL: http://servicio-producto:3002
+      FACTURA_SERVICIO_URL: http://servicio-factura:3003
+      JWT_PRIVATE_KEY_FILE: /run/secrets/jwt_private
+      JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Ejecuta bun scripts/generar-secretos.ts}
+      USUARIO_PASSWORD_HASH: ${USUARIO_PASSWORD_HASH:?Ejecuta bun scripts/generar-secretos.ts}
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:8080}
+    secrets:
+      - jwt_private
+      - jwt_public
+    ports:
+      - "3000:3000"
+    depends_on:
+      servicio-cliente:
+        condition: service_started
+      servicio-producto:
+        condition: service_started
+      servicio-factura:
+        condition: service_started
+    networks:
+      - microservices-network
+      - public-network
+
+  # El navegador usa el frontend y llama a los servicios por el gateway
+  frontend:
+    <<: *app-segura
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:3000
+    ports:
+      - "8080:8080"
+    depends_on:
+      api-gateway:
+        condition: service_started
+    networks:
+      - public-network
+
+networks:
+  # internal: los contenedores de esta red no salen a Internet ni publican puertos
+  microservices-network:
+    name: microservices-network
+    driver: bridge
+    internal: true
+  public-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  mongodb_data:
+  producto_data:
+
+secrets:
+  jwt_private:
+    file: ./secrets/jwt_private.pem
+  jwt_public:
+    file: ./secrets/jwt_public.pem

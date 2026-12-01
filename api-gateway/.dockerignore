@@ -1,0 +1,12 @@
+# Se conserva target porque el Dockerfile copia el JAR ya compilado
+.env
+.env.*
+.git
+.gitignore
+.gitattributes
+.mvn
+mvnw
+mvnw.cmd
+src
+*.md
+.DS_Store

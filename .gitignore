@@ -1,0 +1,17 @@
+# Secretos
+.env
+.env.*
+!.env.example
+secrets/
+
+# Dependencias y archivos generados
+node_modules/
+venv/
+.venv/
+__pycache__/
+target/
+dist/
+*.db
+*.tsbuildinfo
+*.log
+.DS_Store

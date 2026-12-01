@@ -1,0 +1,31 @@
+# Solo para el paso 9: levanta las bases para ejecutar las aplicaciones sin Docker.
+# Los puertos solo se pueden usar desde este equipo (127.0.0.1).
+# PostgreSQL usa 5433 por si ya hay uno instalado en el 5432.
+# Uso: docker compose -f docker-compose.dev.yml up -d
+name: microservices_dev
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: cliente
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Ejecuta bun scripts/generar-secretos.ts}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_dev:/var/lib/postgresql/data
+
+  mongodb:
+    image: mongo:8
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:?Ejecuta bun scripts/generar-secretos.ts}
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongodb_dev:/data/db
+
+volumes:
+  postgres_dev:
+  mongodb_dev:

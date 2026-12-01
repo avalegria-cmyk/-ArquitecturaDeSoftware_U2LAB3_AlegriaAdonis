@@ -1,0 +1,303 @@
+newman
+
+Práctica 3 - Microservicios
+
+Folder 1. Autenticación JWT
+Sub-folder Login ADMINISTRADOR
+  POST http://localhost:3000/api/auth/login [200 OK, 1.03kB, 121ms]
+  Pass  Responde 200
+
+Sub-folder Login USUARIO
+  POST http://localhost:3000/api/auth/login [200 OK, 1.02kB, 74ms]
+  Pass  Responde 200
+
+Sub-folder Contraseña incorrecta
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 497B, 67ms]
+  Pass  Responde 401
+
+Sub-folder Perfil sin token
+  GET http://localhost:3000/api/auth/perfil [401 Unauthorized, 510B, 4ms]
+  Pass  Responde 401
+
+Sub-folder Perfil del token
+  GET http://localhost:3000/api/auth/perfil [200 OK, 470B, 7ms]
+  Pass  Responde 200
+  Pass  Devuelve el rol
+
+Sub-folder Clientes sin token
+  GET http://localhost:3001/api/clientes [401 Unauthorized, 214B, 3ms]
+  Pass  Responde 401
+
+Sub-folder Productos sin token
+  GET http://localhost:3002/api/productos [401 Unauthorized, 169B, 12ms]
+  Pass  Responde 401
+
+Sub-folder Facturas sin token
+  GET http://localhost:3003/api/facturas [401 Unauthorized, 320B, 1ms]
+  Pass  Responde 401
+
+Sub-folder Token manipulado
+  GET http://localhost:3001/api/clientes [401 Unauthorized, 228B, 5ms]
+  Pass  Responde 401
+
+Folder 2. CRUD Cliente
+Sub-folder Registrar cliente
+  POST http://localhost:3001/api/clientes [201 Created, 288B, 9ms]
+  Pass  Responde 201
+
+Sub-folder Listar clientes
+  GET http://localhost:3001/api/clientes [200 OK, 285B, 4ms]
+  Pass  Responde 200
+
+Sub-folder Consultar cliente
+  GET http://localhost:3001/api/clientes/1 [200 OK, 283B, 3ms]
+  Pass  Responde 200
+
+Sub-folder Actualizar cliente
+  PATCH http://localhost:3001/api/clientes/1 [200 OK, 290B, 7ms]
+  Pass  Responde 200
+  Pass  Solo cambia el nombre
+
+Sub-folder Correo repetido
+  POST http://localhost:3001/api/clientes [409 Conflict, 224B, 3ms]
+  Pass  Responde 409
+
+Sub-folder Correo inválido
+  POST http://localhost:3001/api/clientes [400 Bad Request, 229B, 1ms]
+  Pass  Responde 400
+
+Sub-folder Campos incompletos
+  POST http://localhost:3001/api/clientes [400 Bad Request, 248B, 1ms]
+  Pass  Responde 400
+
+Sub-folder Cliente inexistente
+  GET http://localhost:3001/api/clientes/999999 [404 Not Found, 211B, 2ms]
+  Pass  Responde 404
+
+Sub-folder Eliminar cliente inexistente
+  DELETE http://localhost:3001/api/clientes/999999 [404 Not Found, 211B, 2ms]
+  Pass  Responde 404
+
+Folder 3. CRUD Producto
+Sub-folder Registrar producto
+  POST http://localhost:3002/api/productos [201 Created, 213B, 7ms]
+  Pass  Responde 201
+
+Sub-folder Listar productos
+  GET http://localhost:3002/api/productos [200 OK, 210B, 2ms]
+  Pass  Responde 200
+
+Sub-folder Consultar producto
+  GET http://localhost:3002/api/productos/1 [200 OK, 208B, 3ms]
+  Pass  Responde 200
+
+Sub-folder Actualizar producto
+  PATCH http://localhost:3002/api/productos/1 [200 OK, 208B, 5ms]
+  Pass  Responde 200
+  Pass  Solo cambia el precio
+
+Sub-folder Precio negativo
+  POST http://localhost:3002/api/productos [422 Unprocessable Entity, 271B, 2ms]
+  Pass  Responde 422
+
+Sub-folder Stock negativo
+  POST http://localhost:3002/api/productos [422 Unprocessable Entity, 286B, 1ms]
+  Pass  Responde 422
+
+Sub-folder Registro incompleto
+  POST http://localhost:3002/api/productos [422 Unprocessable Entity, 339B, 1ms]
+  Pass  Responde 422
+
+Sub-folder Producto inexistente
+  GET http://localhost:3002/api/productos/999999 [404 Not Found, 167B, 2ms]
+  Pass  Responde 404
+
+Folder 4. CRUD Factura
+Sub-folder Registrar factura
+  POST http://localhost:3003/api/facturas [201 Created, 502B, 67ms]
+  Pass  Responde 201
+  Pass  Calcula bien los totales
+
+Sub-folder Listar facturas
+  GET http://localhost:3003/api/facturas [200 OK, 499B, 3ms]
+  Pass  Responde 200
+
+Sub-folder Consultar factura
+  GET http://localhost:3003/api/facturas/F-1796146551593 [200 OK, 497B, 2ms]
+  Pass  Responde 200
+
+Sub-folder Agregar detalle
+  POST http://localhost:3003/api/facturas/F-1796146551593/detalle [201 Created, 565B, 10ms]
+  Pass  Responde 201
+  Pass  Calcula bien los totales
+
+Sub-folder Modificar detalle
+  PATCH http://localhost:3003/api/facturas/F-1796146551593/detalle/2 [200 OK, 565B, 9ms]
+  Pass  Responde 200
+  Pass  Calcula bien los totales
+
+Sub-folder Listar detalles
+  GET http://localhost:3003/api/facturas/F-1796146551593/detalle [200 OK, 375B, 1ms]
+  Pass  Responde 200
+
+Sub-folder Eliminar detalle
+  DELETE http://localhost:3003/api/facturas/F-1796146551593/detalle/2 [200 OK, 497B, 2ms]
+  Pass  Responde 200
+  Pass  Calcula bien los totales
+
+Sub-folder Actualizar factura
+  PATCH http://localhost:3003/api/facturas/F-1796146551593 [200 OK, 491B, 4ms]
+  Pass  Responde 200
+  Pass  Calcula bien los totales
+
+Sub-folder Código repetido
+  POST http://localhost:3003/api/facturas [409 Conflict, 311B, 3ms]
+  Pass  Responde 409
+
+Sub-folder Cliente inexistente
+  POST http://localhost:3003/api/facturas [404 Not Found, 314B, 6ms]
+  Pass  Responde 404
+
+Sub-folder Producto inexistente
+  POST http://localhost:3003/api/facturas [404 Not Found, 315B, 6ms]
+  Pass  Responde 404
+
+Sub-folder Cantidad negativa
+  POST http://localhost:3003/api/facturas [400 Bad Request, 352B, 2ms]
+  Pass  Responde 400
+
+Sub-folder Intento de cambiar el total
+  PATCH http://localhost:3003/api/facturas/F-1796146551593 [400 Bad Request, 330B, 1ms]
+  Pass  Responde 400
+
+Sub-folder Factura inexistente
+  GET http://localhost:3003/api/facturas/NO-EXISTE [404 Not Found, 314B, 2ms]
+  Pass  Responde 404
+
+Folder 5. Autorización por roles (RBAC)
+Sub-folder USUARIO consulta clientes
+  GET http://localhost:3001/api/clientes [200 OK, 292B, 2ms]
+  Pass  Responde 200
+
+Sub-folder USUARIO consulta productos
+  GET http://localhost:3002/api/productos [200 OK, 210B, 2ms]
+  Pass  Responde 200
+
+Sub-folder USUARIO registra factura
+  POST http://localhost:3003/api/facturas [201 Created, 502B, 10ms]
+  Pass  Responde 201
+
+Sub-folder USUARIO modifica un detalle
+  PATCH http://localhost:3003/api/facturas/U-1796146551593/detalle/1 [200 OK, 497B, 6ms]
+  Pass  Responde 200
+
+Sub-folder USUARIO no crea clientes
+  POST http://localhost:3001/api/clientes [403 Forbidden, 237B, 1ms]
+  Pass  Responde 403
+
+Sub-folder USUARIO no modifica productos
+  PATCH http://localhost:3002/api/productos/1 [403 Forbidden, 192B, 2ms]
+  Pass  Responde 403
+
+Sub-folder USUARIO no elimina productos
+  DELETE http://localhost:3002/api/productos/1 [403 Forbidden, 192B, 2ms]
+  Pass  Responde 403
+
+Sub-folder USUARIO no modifica facturas
+  PATCH http://localhost:3003/api/facturas/U-1796146551593 [403 Forbidden, 340B, 2ms]
+  Pass  Responde 403
+
+Sub-folder USUARIO no elimina facturas
+  DELETE http://localhost:3003/api/facturas/U-1796146551593 [403 Forbidden, 340B, 1ms]
+  Pass  Responde 403
+
+Folder 6. Validación y sanitización
+Sub-folder Etiqueta HTML en cliente
+  POST http://localhost:3001/api/clientes [400 Bad Request, 241B, 1ms]
+  Pass  Responde 400
+
+Sub-folder Campo no permitido en cliente
+  POST http://localhost:3001/api/clientes [400 Bad Request, 234B, 1ms]
+  Pass  Responde 400
+
+Sub-folder Etiqueta HTML en producto
+  POST http://localhost:3002/api/productos [422 Unprocessable Entity, 308B, 2ms]
+  Pass  Responde 422
+
+Sub-folder Inyección SQL en el código
+  GET http://localhost:3001/api/clientes/1%20OR%201=1 [400 Bad Request, 238B, 1ms]
+  Pass  Responde 400
+
+Sub-folder Operador NoSQL en factura
+  POST http://localhost:3003/api/facturas [400 Bad Request, 384B, 1ms]
+  Pass  Responde 400
+
+Folder 7. Limpieza (eliminar registros)
+Sub-folder Eliminar factura del administrador
+  DELETE http://localhost:3003/api/facturas/F-1796146551593 [200 OK, 280B, 3ms]
+  Pass  Responde 200
+
+Sub-folder Eliminar factura del usuario
+  DELETE http://localhost:3003/api/facturas/U-1796146551593 [200 OK, 280B, 2ms]
+  Pass  Responde 200
+
+Sub-folder Eliminar producto
+  DELETE http://localhost:3002/api/productos/1 [200 OK, 171B, 4ms]
+  Pass  Responde 200
+
+Sub-folder Eliminar cliente
+  DELETE http://localhost:3001/api/clientes/1 [200 OK, 216B, 3ms]
+  Pass  Responde 200
+
+Folder 8. Gateway: CORS y encabezados
+Sub-folder Información del gateway
+  GET http://localhost:3000/ [200 OK, 676B, 3ms]
+  Pass  Responde 200
+  Pass  Incluye encabezados de seguridad
+
+Sub-folder Ruta inexistente
+  GET http://localhost:3000/api/nada [404 Not Found, 604B, 11ms]
+  Pass  Responde 404
+
+Sub-folder Origen permitido
+  GET http://localhost:3000/ [200 OK, 772B, 4ms]
+  Pass  Responde 200
+  Pass  CORS acepta el frontend
+
+Sub-folder Origen no permitido
+  GET http://localhost:3000/ [403 Forbidden, 403B, 2ms]
+  Pass  Responde 403
+
+Folder 9. Límite de solicitudes
+Sub-folder Intento de login 4
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 497B, 99ms]
+  Pass  Responde 401
+
+Sub-folder Intento de login 5
+  POST http://localhost:3000/api/auth/login [401 Unauthorized, 497B, 70ms]
+  Pass  Responde 401
+
+Sub-folder Intento de login 6 (bloqueado)
+  POST http://localhost:3000/api/auth/login [429 Too Many Requests, 545B, 2ms]
+  Pass  Responde 429
+  Pass  Indica cuánto esperar
+
+------------------------------------------------------------------
+|                         |          executed |           failed |
+--------------------------+-------------------+-------------------
+|              iterations |                 1 |                0 |
+--------------------------+-------------------+-------------------
+|                requests |                65 |                0 |
+--------------------------+-------------------+-------------------
+|            test-scripts |                65 |                0 |
+--------------------------+-------------------+-------------------
+|      prerequest-scripts |                65 |                0 |
+--------------------------+-------------------+-------------------
+|              assertions |                76 |                0 |
+------------------------------------------------------------------
+| total run duration: 1335ms                                     |
+------------------------------------------------------------------
+| total data received: 8.25kB (approx)                           |
+------------------------------------------------------------------
+| average response time: 10ms [min: 1ms, max: 121ms, s.d.: 23ms] |
+------------------------------------------------------------------

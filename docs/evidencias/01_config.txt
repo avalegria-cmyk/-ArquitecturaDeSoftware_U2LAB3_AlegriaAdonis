@@ -1,0 +1,17 @@
+$ docker compose config --quiet && echo 'Archivo válido'
+Archivo válido
+
+$ docker compose config --services
+postgres
+servicio-cliente
+mongodb
+servicio-producto
+servicio-factura
+api-gateway
+frontend
+
+$ docker compose config --volumes
+producto_data
+postgres_data
+mongodb_data
+
