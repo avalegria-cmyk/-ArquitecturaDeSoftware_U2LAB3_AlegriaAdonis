@@ -14,10 +14,14 @@ Sistema para gestionar clientes, productos y facturas.
 
 Necesitas Docker Desktop, Bun y Java 17 o superior.
 
-1. Crea las claves y los archivos `.env` (solo la primera vez):
+1. Crea las claves, los archivos `.env` y el certificado HTTPS (solo la primera vez). El segundo comando necesita OpenSSL, que ya viene en macOS, Linux y Git Bash:
 
    ```bash
    bun scripts/generar-secretos.ts
+   ```
+
+   ```bash
+   bun scripts/generar-certificados.ts
    ```
 
 2. Genera el JAR del gateway. En Windows usa `.\mvnw.cmd clean package -DskipTests`.
@@ -32,7 +36,9 @@ Necesitas Docker Desktop, Bun y Java 17 o superior.
    docker compose up -d --build
    ```
 
-4. Abre http://localhost:8080. Las cuentas de prueba están en `secrets/credenciales_demo.txt`.
+4. Abre https://localhost:8080. Las cuentas de prueba están en `secrets/credenciales_demo.txt`.
+
+   El certificado lo firma una CA local, así que el navegador lo marca como no confiable. Tienes dos opciones: aceptar la advertencia en https://localhost:8080 y en https://localhost:3000, o importar `secrets/tls_ca.pem` como autoridad de confianza solo en el navegador de pruebas. No compartas esa CA.
 
 Para detener todo usa `docker compose down`. No agregues `-v`, porque borra los datos.
 
@@ -54,7 +60,7 @@ Después ejecuta cada comando en una terminal distinta, dentro de la carpeta ind
 | api-gateway | - | `./mvnw spring-boot:run` |
 | frontend | `npm ci` | `npm run dev` |
 
-Así también se puede abrir Swagger en `/docs` de los puertos 3001, 3002 y 3003.
+Así también se puede abrir Swagger en `/docs` de los puertos 3001, 3002 y 3003. Esos tres puertos usan HTTP porque solo se abren en este equipo. El gateway (https://localhost:3000) y el frontend (https://localhost:8080) usan el certificado de `secrets`.
 
 ## Permisos
 
@@ -68,13 +74,22 @@ Así también se puede abrir Swagger en `/docs` de los puertos 3001, 3002 y 3003
 
 ## Medidas de seguridad
 
-1. Autenticación con JWT firmado con RS256. Dura 30 minutos.
-2. Roles ADMINISTRADOR y USUARIO, validados en el gateway y en cada servicio.
-3. Límite por IP: 100 solicitudes y 5 inicios de sesión por minuto.
-4. Validación y sanitización en los tres servicios.
-5. Contraseñas en `.env`, claves RSA en Docker Secrets y contraseñas de las cuentas con BCrypt.
-6. Red privada, puertos internos cerrados y aplicaciones sin root, sin permisos extra y de solo lectura.
-7. CORS solo para el frontend y encabezados HTTP de seguridad.
+Se aplicaron las dos medidas obligatorias y cuatro adicionales del paso 19:
+
+| N.º | Medida | Dónde | Prueba |
+|---|---|---|---|
+| 1 | Autenticación con JWT firmado con RS256. Dura 30 minutos | Gateway y tres servicios | `scripts/pruebas/jwt.sh` |
+| 2 | Roles ADMINISTRADOR y USUARIO (RBAC) | Gateway y tres servicios | `scripts/pruebas/rbac.sh` |
+| 3 | Límite por IP: 100 solicitudes y 5 inicios de sesión por minuto | Gateway | `scripts/pruebas/limite.sh` |
+| 4 | Contraseñas aleatorias en `.env`, claves en Docker Secrets y contraseñas de las cuentas con BCrypt | Compose, gateway, servicios y bases | `scripts/pruebas/secretos.sh` |
+| 5 | HTTPS con TLS 1.2 y 1.3 y certificado de una CA local | Frontend y gateway | `scripts/pruebas/https.sh` |
+| 6 | Registro de inicios de sesión, accesos denegados, bloqueos y cambios de datos | Gateway, volumen `auditoria_data` | `scripts/pruebas/auditoria.sh` |
+
+Para ver el registro de auditoría:
+
+```bash
+docker compose exec api-gateway tail -n 20 /app/logs/auditoria.log
+```
 
 ## Pruebas
 
@@ -86,6 +101,12 @@ cd servicio-cliente && bun test
 cd servicio-factura && npm test
 ```
 
-Para Postman, importa `docs/postman/microservicios.postman_collection.json`. En las variables de la colección, escribe las contraseñas de `secrets/credenciales_demo.txt`. Ejecuta las carpetas en orden. La última prueba bloquea el login, así que espera un minuto antes de repetirla.
+```bash
+cd api-gateway && ./mvnw test
+```
 
-El diagrama editable está en `docs/arquitectura.drawio`. También se puede [ver en draw.io](https://viewer.diagrams.net/?lightbox=1#R5ZoHW%2BM8Ese/yjy5thVcUsmb93mSANt3OcL1KuzB0a1sGUlOCJ/%2BZNmJHWxYU7Y3GEkj2frpr1FJfgkvzihDmHOpRi0Sxzs%2BJYEgodyJULV%2B/SVPAvV1sThvQURCHLXG4jyhCj2VCKK9wosXgsTzd9xHBv7FqGW7ltUCfzVq9bvaCERaXxsxCVCXZsZfqK/mqW87L3mJNJirvE5I0kJtyDnx%2BVKb%2BkGCc5U%2BboqMQdbmbimdNy0wUtUi1YIFYcmVtwcfIaSe4BLFgnqUyz3wGNUtoHwGseB%2B4ikuYQVnxFSQLZBqxVA3iBdqOFchG9nDMx6pGb3EkWNltnGxh4TRIBoxPFPDBQpFPcLGJiukvs9w2II0Gy%2B23tzOkCIPUYkV6MKUkIZpd1uwzKk5ad48J%2BZqm8hRK8jrpF3fzfq%2BxeASLwoMf%2BcRAZ2BQv9%2BFJEFBpq0eLzpoOBJ5KM/sobLueY1i4mHo6Ug8brX211SPC73V2p3GgWjfgHHbm/B8bRNaIRipKFRxqaccTH6zaH5M5RK8I%2BY5016vYF9OPSJnKM/sm/JrWttuDlOCVuv25Sbz70Nt33ufUQBUx7GXOJXpzVO/27T6pg/TSE5gwol27LvhClOTjeYtM2o9zxCteTi4zcgqsnBpE5UTTG5dj4JrZKaemVMVmNMgm4wlYIPyjUteCTQB%2B22ID55BjQyk5TtgRIJfv0Jah/2DjvbLO1eu%2B82ZtmtYdm9E8tEo9uw/D1Tw9PfB2r4fh3M0pxdk2XKRGqN99%2B9ev9qdnI83v9wXGRz%2BNPsT%2BPjVx8qeO0hEZ7h070OdEHQzblkq5u907miQmc6vY8K%2Bzm4fgHOLq8Eg4bczgSPVBWcycbIr%2BN2jMRT8BTeBzS6KLKPEhSKQzbdNXPoW33rm2botqsQHfsOEINllSCJ6fOAKFySVR3EWSxoFMCU8cSHF4XfNSxdy7KK4kcej9BTaQEBRiT4XIJAH%2BXjbxp4x8qAt62Sagcl4LbdkLjHaBX5euv2PN%2B41XGfJJGW7iGRip6ttDXD8wSZ7nwFfhZsDXr7M1I9cA8ODsb3CaJ9N5dxryRj6y6xgHg3QM33vXVQ36NUr2ea5pGgMiTQvwmm%2B13AbNv3hBkLfgPM9YGijmYqzvHRq1Scf3w7Zt4cw9VNQJ3vAmi3c1%2BgQZXnEZcqEKg51YHstF2nSMWZr/yPTxTZIJNzEuPIWzGqyQn3OlynGdm3p2lCGm5OU4b744P%2B4ZW42ba6/cGkKUPbttcHv04RODvlwGk1pBjWUHzHo4DvT%2BoQ6o2t3SuSYerpn37PCNvWfRHK8ypCrUBav%2BAQ4c3pggPjHmFF9joAfM8ou%2B17o7SrKN/iCiOf1LEsrHFIBGWM7wHxPJT0lCH4KH2EswQFKRz/jMLHPZCccSidpUotXSZsD06JTBsAnyguweMRLDhLQoxK217%2BP/24EH3qE5n6SgwSoRN%2B4fP2d1P3d%2BP9CEnahqJRQsyzqUdVUu8XJ5FC4ms/xkioDdDYBUK%2BVORvgwxCKkMOr/9y8vDh/sYrl4H5c/0NluJx7RHSabwr7Bg1dbrXbAqddlM1OVU1Hd5wkOntwHR2BCtN3COneEl8LovS7k52wgFJIxCcq2eZilh%2B3dn48F1G0oxicb9VHpvJwfTqUjzuu44zbgradTLSzqBEunuHpVi6VdB6x1KcY6qsbc1aIIFVWpH6JBUyPDqeOZ3u48LL2YFxzDQVDZyh1A6T8bRU7u5APnVCjXoPbMsqphdK3XoHaKSTPJ%2BhkqbuEzeCmAsIaZQoXtog6JdiZIHrqAAYQX6rN0NPoIKVmceCSDTt2ETCZCpWsdrSyaxWIdtC%2B3A821YavDw5OfqOVVSer1uX0I7TaSijdk3012DcIvhdI6U/Gw2ZsKh1ZCIkI%2BBlY2lGamxOzmVllSsJzoArQWCBl4VPu/BZAaNhTLXFuMxWhbJszIhLIxFdjObpNCQBRg10oRuPExRmoUEhUi18hzLoVmVgtqd3kEGnKoMJkSjzBblWBWbuXp2aGMEORgt4VJwLNOx8e/u4MjT5KBTXLN/jONhWfhXo9Eu7MW3ffjeGdrEdS4MT7G1d4aEf4MyYXKg5D3hE2ME6b1gQqxKqbDkYOUU2Id7HwFT79Ac%2BeEHVX0e2%2Bf23kaWb0DjE6q8jKzOyvBak73gFGEieCA/XV8SKiABVfvG5TVMgI4ouTAPbwDSvwu86eMXuI10Ljw9mJ/A0DU%2BF7jKormV9S1A1uByrfW%2BowfJBiRbbjF0S093157G7T558XX7mBqTgN1gDtO4AMFgW%2BDxGH5Rfe5tffoP3DfG7/6Qu49P9e1B8nW186yP7N8uvf1%2BAseDNAY6FICuTGXMaKWlqHqVm9vlUP7tuGbit3dqS7qBjFiLTTqPx6G7GIz9DIIM8Jnzp8SgW85sCQzUu6Kx8ZOybx8WI%2BbMFht6GpMcjmTBFIBboUS6/bZB2DUirOUij8AcF2d%2BA/OLg6m7wmkVUYx6hoCEqFJ8CaMRXAAwelN/gx%2BZXFWD4oPwc6yfgFwte8JPn9%2BW3KzhXJl18WVEn8284moIzyvDX/wM%3D).
+Con los contenedores encendidos, cada medida tiene su prueba (por ejemplo `bash scripts/pruebas/jwt.sh`). Las pruebas leen las contraseñas de `secrets/credenciales_demo.txt` y no las muestran. `limite.sh` y `auditoria.sh` bloquean el login un minuto, así que ejecútalas al final o espera entre ellas.
+
+Para Postman, importa `docs/postman/microservicios.postman_collection.json` y agrega `secrets/tls_ca.pem` en Settings > Certificates > CA Certificates. Con Newman usa `--ssl-extra-ca-certs secrets/tls_ca.pem`. En las variables de la colección, escribe las contraseñas de `secrets/credenciales_demo.txt`. Ejecuta las carpetas en orden. La última prueba bloquea el login, así que espera un minuto antes de repetirla.
+
+El diagrama editable está en `docs/arquitectura.drawio`. También se puede [ver en draw.io](https://viewer.diagrams.net/?lightbox=1#R1ZoHd+K6Ese/yhxe2xpc6Fz2HELI9kper4o9gDay5CvJZL2f/smyWZs1yaVsr0LFmf9vRuORDr9EHx5LEi9fihDZo1+kEPqR6ZsgY0DDUcNpNDc+uw2IiUSuN4dWhCU4aozlrwnVGOhEEggRIhpIoVCuaECFGkDAqFmK6gHEUoRJoIWCFObELlANUDpl5jEaP+jhUkds5A4Jows+YjjXw7ngekY/4shz8rad7Q4bsEJp1lStM81HmTYUEWqZghlsOQ1IzUCnAdc01EvT9LK+JdLF0qzwTZuoUWNRrMnkNXN9n+v8h+AEjJEoOYE7nKxwQUIh735SUDc+M5EGhI1tlxbxhoQ5ZWwimJCj353bX0OlpbjCou+02+2758OQqCWGeyvuOJ8Ue15FcLezu+IzEVyhhImIYqHwa+l0u62ef76rPK9f0+c67oEC4+SS0eAhR30t5NVXduSOAn23CFmn4sFuVaCzu8DKXkS11gl3JIYQS7oiIXkAlNuQZgPQMsEvE87uefe8fYybO1sodPalYJPXvLGG8Uemh5d/XOjhq/XezXqatsuOyaw1Pnv59NXT2cW78dnrd2W3gD/P/jx+9/T1Jz5SJDy0O/N6STXOYhLg6FqS2GaxWlh4k8kxYdErePQqcV9NZP0dcSzqOOZScI083EbjHZJAw314taD8Q9n9JkGpBeT7x5CEntNzvhMZv1VH47kHoFnW0ZCYPlwQjdck3UZnFkvKFzBhIgnhcTHvZki+4zjl8J1AcAx0NkCAEQWhUCAxRHX3O5FsOznJllMJsn6FpOvuiJLWUa4rgodFPbCN52nCTaydE6XpPDWtGf6aIKMfsQY1T1oWqXsQrak/nU7Hx6Sonl/EXbcSd84Bcff+FlhFmbQN1itU+tnMUHojqYoI9G6D5H9nSC33SEhXt0Ba15XbKGXBNH7zNAumty/GLFhilN4GyvvOoDrtI0GxOqg3QumFRANgG6F2y/fKT3E+V/03JJp8YqGWJMZRkDJqkEh/ByJn42nvfHIMEdd118V7u0xH7Wo62rUGiOpMXgq+EGen24CYasvtlh+jbGZ4+QMBaTnHAuF1ICY66PasTGSwpCsBTASEld3rXfcDgem0jgUj6mBIElItJCVWaAloX8kqO8X2vqzydpE12p5XCvcrwtud39RdE/wCU+Th1ndO2RpHRBolYgAkCFDRS4YQogoR5glKUk78C8oQB6CMPKicOypP+piwAVwSlT0ADGOhIBAcVoIlEfJKLSreiwFEGNKQKHCBQKccfPGHif+H8RlHki3WlCfE/lAaUJ2EW+fFCddIQjOPMRKZBhjKEqF4rxRmIIOIqkjAs79eHFqX3XDmvfVstXMItPMI6NxQs3ktZ/8QOC+OBHDHFv53t743TuDJxcWbmaV08WIG7okHqfnXL+e0TmCSCZvnBXAKASMrNJyhuFuYYSBRl7dA23HeCqq8IalCP51OpuOjjhVeDtbrH/xCrnPNKpHHN58nXINLIoE0W0hDksUc3Hk389qdu+Us7wTGMTMMQAqGykw4HU8q4/4JFFEeGZgDMMmv3AlmfgptoDyP8DALd0Wz6ac+h1hIiChPtNj0YeY1VXcbpHazSaLQPsElCk4nMo31fmHSMYryLJvbTQDtxitSAGym4B84WNr9Mg9v3DO6/fYBiVgo8Mt0dEPE/MWGiuVlwsViZqTYaLF1y9geQKsBVF0kBQOhJTFKP254fZan7IBe4g2PHIKiHJQNBqEgn0YjskD+AzqpU3OSrS2PdNIpUajWb666j4oN9PkuIQyJjWhL7QT5Cu6UZTqkUNSnd39Ajq5TXEZ5vUq51auC3OOKMk8Og40LJAwXOLNNIfVSLAQnbLruK5TfoCBb+pn9oEQiA7RXgZrIBZrexaYqiYxourIrNw03dpfzbhSR5fV309kF3M/2YOn6QpzvON9S3PILiTvY4KK8ud3gZWmw+LLeaJKYNotrJtW8d69xtBL8QPXfRs5Jv22bfx85u4ujX0FccS1kxX07N73/CkrWp8gv6Sd37aSTXnt3dVe7qxtLSVLbGQvKtbIr32TN/Kq+lx/T+36juXWk02/bjGifsxusoiBEBkVg7wereBMcEgDvv1ooB4KrhGkCscSACvU9JF39FLmSlgazH9vgOuHopzD4qjSYH2twM/9GRXPjaxb/Bw).
