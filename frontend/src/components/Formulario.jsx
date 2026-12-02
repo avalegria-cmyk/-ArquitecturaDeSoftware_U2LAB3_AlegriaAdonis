@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import Icon from './Icon.jsx';
 
 // Formulario reutilizable: "campos" define cada entrada y "validar" devuelve los errores
-export default function Formulario({ campos, inicial, validar, alGuardar, alCerrar }) {
+export default function Formulario({ campos, inicial, validar, alGuardar, alCancelar, editando }) {
   const [valores, setValores] = useState(inicial);
   const [errores, setErrores] = useState({});
   const [errorApi, setErrorApi] = useState('');
@@ -24,27 +25,33 @@ export default function Formulario({ campos, inicial, validar, alGuardar, alCerr
   };
 
   return (
-    <form onSubmit={enviar} noValidate>
-      <div className="campos">
-        {campos.map(({ nombre, etiqueta, completo, ...props }) => (
-          <label key={nombre} className={completo ? 'completo' : undefined}>
-            {etiqueta}
-            <input
-              {...props}
-              name={nombre}
-              value={valores[nombre]}
-              aria-invalid={Boolean(errores[nombre])}
-              aria-describedby={errores[nombre] ? `error-${nombre}` : undefined}
-              onChange={(e) => setValores({ ...valores, [nombre]: e.target.value })}
-            />
-            {errores[nombre] && <span id={`error-${nombre}`} className="error">{errores[nombre]}</span>}
+    <form className="stack-form" onSubmit={enviar} noValidate>
+      <div className="field-grid">
+        {campos.map(({ nombre, etiqueta, mitad, prefijo, ...props }) => (
+          <label key={nombre} className={`field ${mitad ? '' : 'completo'}`}>
+            <span>{etiqueta}</span>
+            <div className={prefijo ? 'input-affix' : undefined}>
+              {prefijo && <span>{prefijo}</span>}
+              <input
+                {...props}
+                name={nombre}
+                value={valores[nombre]}
+                aria-invalid={Boolean(errores[nombre])}
+                aria-describedby={errores[nombre] ? `error-${nombre}` : undefined}
+                onChange={(e) => setValores({ ...valores, [nombre]: e.target.value })}
+              />
+            </div>
+            {errores[nombre] && <small id={`error-${nombre}`} className="field-error">{errores[nombre]}</small>}
           </label>
         ))}
       </div>
-      {errorApi && <p className="error-general" role="alert">{errorApi}</p>}
-      <div className="acciones">
-        <button type="button" className="secundario" onClick={alCerrar}>Cancelar</button>
-        <button type="submit" disabled={enviando}>{enviando ? 'Guardando…' : 'Guardar'}</button>
+      {errorApi && <div className="login-error" role="alert"><Icon name="alerta" size={17} />{errorApi}</div>}
+      <div className="form-actions">
+        <button className="button button-primary" type="submit" disabled={enviando}>
+          <Icon name={editando ? 'check' : 'plus'} size={17} />
+          {enviando ? 'Guardando…' : editando ? 'Guardar cambios' : 'Guardar'}
+        </button>
+        {editando && <button type="button" className="button button-secondary" onClick={alCancelar}>Cancelar</button>}
       </div>
     </form>
   );

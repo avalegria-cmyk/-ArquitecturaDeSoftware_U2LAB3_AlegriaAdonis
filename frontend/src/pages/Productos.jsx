@@ -1,11 +1,12 @@
 import { dinero } from '../api.js';
 import Crud from '../components/Crud.jsx';
+import Icon from '../components/Icon.jsx';
 
 const campos = [
-  { nombre: 'nombre', etiqueta: 'Nombre', maxLength: 60, completo: true },
-  { nombre: 'descripcion', etiqueta: 'Descripción (opcional)', maxLength: 150, completo: true },
-  { nombre: 'precio', etiqueta: 'Precio', type: 'number', min: '0.01', step: '0.01' },
-  { nombre: 'stock', etiqueta: 'Stock', type: 'number', min: '0', step: '1' },
+  { nombre: 'nombre', etiqueta: 'Nombre del producto', maxLength: 60, placeholder: 'Ej. Teclado' },
+  { nombre: 'descripcion', etiqueta: 'Descripción (opcional)', maxLength: 150, placeholder: 'Describe brevemente el producto' },
+  { nombre: 'precio', etiqueta: 'Precio', type: 'number', min: '0.01', step: '0.01', prefijo: '$', mitad: true },
+  { nombre: 'stock', etiqueta: 'Stock', type: 'number', min: '0', step: '1', mitad: true },
 ];
 
 const validar = ({ nombre, descripcion, precio, stock }) => {
@@ -22,18 +23,40 @@ const validar = ({ nombre, descripcion, precio, stock }) => {
 
 const config = {
   ruta: '/productos',
-  titulo: 'Productos',
   singular: 'Producto',
-  vacio: 'Todavía no hay productos registrados.',
+  plural: 'productos',
+  encabezado: {
+    icono: 'box',
+    kicker: 'CATÁLOGO COMERCIAL',
+    titulo: 'Productos',
+    descripcion: 'Organiza tu catálogo, controla existencias y mantén tus precios actualizados.',
+  },
+  panel: 'Añade la información del producto a tu catálogo.',
+  lista: {
+    kicker: 'INVENTARIO',
+    titulo: 'Catálogo',
+    vacio: 'Tu catálogo está vacío',
+    detalle: 'Agrega un producto para empezar a organizar tu inventario.',
+  },
   campos,
   validar,
   preparar: (v) => ({ ...v, precio: Number(v.precio), stock: Number(v.stock) }),
   nombre: (p) => p.nombre,
   columnas: [
-    { titulo: 'Nombre', valor: (p) => p.nombre },
-    { titulo: 'Descripción', valor: (p) => p.descripcion || '—' },
-    { titulo: 'Precio', numero: true, valor: (p) => dinero(p.precio) },
-    { titulo: 'Stock', numero: true, valor: (p) => p.stock },
+    {
+      titulo: 'PRODUCTO',
+      valor: (p) => (
+        <div className="table-person">
+          <span className="product-avatar"><Icon name="box" size={17} /></span>
+          <span><strong>{p.nombre}</strong><small>{p.descripcion || 'Sin descripción'}</small></span>
+        </div>
+      ),
+    },
+    { titulo: 'PRECIO', clase: 'price-cell', valor: (p) => dinero(p.precio) },
+    {
+      titulo: 'STOCK',
+      valor: (p) => <span className={`stock-pill ${p.stock === 0 ? 'stock-empty' : ''}`}>{p.stock} unidades</span>,
+    },
   ],
 };
 

@@ -1,10 +1,10 @@
 import Crud from '../components/Crud.jsx';
 
 const campos = [
-  { nombre: 'nombre', etiqueta: 'Nombre', maxLength: 60 },
-  { nombre: 'apellido', etiqueta: 'Apellido', maxLength: 60 },
-  { nombre: 'correo', etiqueta: 'Correo', type: 'email', maxLength: 120, completo: true },
-  { nombre: 'telefono', etiqueta: 'Teléfono (10 dígitos)', inputMode: 'numeric', maxLength: 10, completo: true },
+  { nombre: 'nombre', etiqueta: 'Nombre', maxLength: 60, placeholder: 'Ej. María', mitad: true },
+  { nombre: 'apellido', etiqueta: 'Apellido', maxLength: 60, placeholder: 'Ej. García', mitad: true },
+  { nombre: 'correo', etiqueta: 'Correo electrónico', type: 'email', maxLength: 120, placeholder: 'nombre@empresa.com' },
+  { nombre: 'telefono', etiqueta: 'Teléfono (10 dígitos)', inputMode: 'numeric', maxLength: 10, placeholder: '0991234567' },
 ];
 
 const validar = (valores) => {
@@ -24,17 +24,37 @@ const validar = (valores) => {
 
 const config = {
   ruta: '/clientes',
-  titulo: 'Clientes',
   singular: 'Cliente',
-  vacio: 'Todavía no hay clientes registrados.',
+  plural: 'clientes',
+  encabezado: {
+    icono: 'users',
+    kicker: 'RELACIONES Y CONTACTOS',
+    titulo: 'Clientes',
+    descripcion: 'Administra tu cartera de clientes y mantén su información siempre al día.',
+  },
+  panel: 'Completa los datos de contacto para guardar el registro.',
+  lista: {
+    kicker: 'DIRECTORIO',
+    titulo: 'Tu cartera',
+    vacio: 'Aún no hay clientes',
+    detalle: 'Cuando registres un cliente, aparecerá aquí.',
+  },
   campos,
   validar,
   preparar: (valores) => valores,
-  nombre: (c) => `a ${c.nombre} ${c.apellido}`,
+  nombre: (c) => `${c.nombre} ${c.apellido}`,
   columnas: [
-    { titulo: 'Nombre', valor: (c) => `${c.nombre} ${c.apellido}` },
-    { titulo: 'Correo', valor: (c) => c.correo },
-    { titulo: 'Teléfono', valor: (c) => c.telefono },
+    {
+      titulo: 'CLIENTE',
+      valor: (c) => (
+        <div className="table-person">
+          <span className="table-avatar">{c.nombre.slice(0, 1).toUpperCase()}</span>
+          <span><strong>{c.nombre} {c.apellido}</strong><small>Registro #{c.codigo}</small></span>
+        </div>
+      ),
+    },
+    { titulo: 'CORREO ELECTRÓNICO', clase: 'muted-cell', valor: (c) => c.correo },
+    { titulo: 'TELÉFONO', clase: 'muted-cell', valor: (c) => c.telefono },
   ],
 };
 

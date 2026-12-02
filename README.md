@@ -10,6 +10,8 @@ Sistema para gestionar clientes, productos y facturas.
 | servicio-producto | Python, FastAPI y SQLAlchemy | SQLite | 3002 | Red privada |
 | servicio-factura | NestJS y Prisma 8 | MongoDB | 3003 | Red privada |
 
+El diseño visual del frontend (barra lateral, colores, íconos de lucide-react y tarjetas de factura) se tomó de la interfaz de la compañera de grupo: https://github.com/Pam-ela-13/2P_Practica_Microservicios. Se adaptó a la lógica de este proyecto.
+
 ## Ejecutar con Docker
 
 Necesitas Docker Desktop, Bun y Java 17 o superior.

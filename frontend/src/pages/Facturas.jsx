@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { api, dinero } from '../api.js';
 import Confirmar from '../components/Confirmar.jsx';
+import Encabezado, { contar } from '../components/Encabezado.jsx';
 import Estado from '../components/Estado.jsx';
+import Icon from '../components/Icon.jsx';
 import Modal from '../components/Modal.jsx';
 import useLista from '../components/useLista.js';
 import DetalleFactura from './DetalleFactura.jsx';
@@ -11,14 +13,16 @@ export default function Facturas({ esAdmin, avisar }) {
   const lista = useLista('/facturas');
   const clientes = useLista('/clientes');
   const productos = useLista('/productos');
-  const [creando, setCreando] = useState(false);
+  const [version, setVersion] = useState(0); // cambia para limpiar el formulario
   const [abierta, setAbierta] = useState(null);
   const [eliminando, setEliminando] = useState(null);
 
   const nombreCliente = (codigo) => {
     const cliente = clientes.datos.find((c) => c.codigo === codigo);
-    return cliente ? `${cliente.nombre} ${cliente.apellido}` : `Cliente ${codigo}`;
+    return cliente ? `${cliente.nombre} ${cliente.apellido}` : `Cliente #${codigo}`;
   };
+  const nombreProducto = (codigo) =>
+    productos.datos.find((p) => p.codigo === codigo)?.nombre ?? `Producto #${codigo}`;
 
   const eliminar = async () => {
     try {
@@ -33,60 +37,82 @@ export default function Facturas({ esAdmin, avisar }) {
 
   const factura = lista.datos.find((f) => f.codigo === abierta);
   const errorDatos = clientes.error || productos.error;
+  const n = lista.datos.length;
 
   return (
-    <section>
-      <div className="titulo">
-        <h1>Facturas</h1>
-        <button onClick={() => setCreando(true)}>Nueva factura</button>
+    <section className="section-view">
+      <Encabezado
+        icono="receipt"
+        kicker="VENTAS Y DOCUMENTOS"
+        titulo="Facturación"
+        descripcion="Registra facturas con sus productos y revisa automáticamente impuestos y totales."
+        metrica={contar(n, 'factura', 'facturas')}
+      />
+      {errorDatos && <div className="alert error" role="alert"><Icon name="alerta" size={18} />{errorDatos}</div>}
+
+      <div className="invoice-tools">
+        <NuevaFactura
+          key={version}
+          clientes={clientes.datos}
+          productos={productos.datos}
+          alCrear={() => {
+            setVersion((v) => v + 1);
+            avisar('Factura registrada correctamente');
+            lista.recargar();
+          }}
+        />
       </div>
 
-      {errorDatos && <p className="error-general" role="alert">{errorDatos}</p>}
-      <Estado lista={lista} vacio="Todavía no hay facturas registradas." />
-      {lista.datos.length > 0 && (
-        <div className="tabla">
-          <table>
-            <thead>
-              <tr>
-                <th>Código</th><th>Fecha</th><th>Cliente</th>
-                <th className="numero">Total a pagar</th>
-                <th><span className="oculto">Acciones</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {lista.datos.map((f) => (
-                <tr key={f.codigo}>
-                  <td>{f.codigo}</td>
-                  <td>{f.fecha.slice(0, 10)}</td>
-                  <td>{nombreCliente(f.cod_cliente)}</td>
-                  <td className="numero">{dinero(f.total_a_pagar)}</td>
-                  <td className="opciones">
-                    <button className="enlace" onClick={() => setAbierta(f.codigo)}>Ver detalle</button>
-                    {esAdmin && <button className="enlace rojo" onClick={() => setEliminando(f)}>Eliminar</button>}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="invoice-list-heading">
+        <div><span className="panel-kicker">ACTIVIDAD RECIENTE</span><h2>Facturas registradas</h2></div>
+        <span className="count-pill">{contar(n, 'documento', 'documentos')}</span>
+      </div>
+      {n === 0 ? (
+        <section className="surface invoice-empty">
+          <Estado lista={lista} vacio="Aún no hay facturas" detalle="Registra una factura con al menos un producto." />
+        </section>
+      ) : (
+        <div className="invoice-grid">
+          {lista.datos.map((f) => (
+            <article className="surface invoice-card" key={f.codigo}>
+              <div className="invoice-card-head">
+                <span className="invoice-symbol"><Icon name="receipt" size={18} /></span>
+                <div className="invoice-title">
+                  <strong>{f.codigo}</strong>
+                  <span><Icon name="calendar" size={13} /> {f.fecha.slice(0, 10)}</span>
+                </div>
+                {esAdmin && (
+                  <button className="icon-button delete-action invoice-delete" title="Eliminar factura"
+                    aria-label={`Eliminar factura ${f.codigo}`} onClick={() => setEliminando(f)}>
+                    <Icon name="trash" size={16} />
+                  </button>
+                )}
+              </div>
+              <div className="invoice-client"><span>CLIENTE</span><strong>{nombreCliente(f.cod_cliente)}</strong></div>
+              <div className="invoice-items">
+                {f.detalles_facturas.length ? f.detalles_facturas.map((d) => (
+                  <div className="invoice-line" key={d.codigo}>
+                    <span>{nombreProducto(d.cod_producto)} <small>× {d.cantidad}</small></span>
+                    <strong>{dinero(d.subtotal)}</strong>
+                  </div>
+                )) : <span className="no-items">Sin productos todavía</span>}
+              </div>
+              <div className="invoice-breakdown">
+                <div><span>Subtotal</span><strong>{dinero(f.total)}</strong></div>
+                <div><span>Descuento aplicado</span><strong>-{dinero(f.descuento)}</strong></div>
+                <div><span>IVA (15 %)</span><strong>{dinero(f.iva)}</strong></div>
+              </div>
+              <div className="invoice-total"><span>Total a pagar</span><strong>{dinero(f.total_a_pagar)}</strong></div>
+              <button className="button button-secondary invoice-open" onClick={() => setAbierta(f.codigo)}>
+                <Icon name="eye" size={16} />Ver detalle
+              </button>
+            </article>
+          ))}
         </div>
       )}
 
-      {creando && (
-        <Modal titulo="Nueva factura" ancho alCerrar={() => setCreando(false)}>
-          <NuevaFactura
-            clientes={clientes.datos}
-            productos={productos.datos}
-            alCerrar={() => setCreando(false)}
-            alCrear={() => {
-              setCreando(false);
-              avisar('Factura registrada correctamente');
-              lista.recargar();
-            }}
-          />
-        </Modal>
-      )}
       {factura && (
-        <Modal titulo={`Factura ${factura.codigo}`} ancho alCerrar={() => setAbierta(null)}>
+        <Modal titulo={`Factura ${factura.codigo}`} kicker="DETALLE DE LA FACTURA" ancho alCerrar={() => setAbierta(null)}>
           <DetalleFactura
             factura={factura}
             clientes={clientes.datos}
