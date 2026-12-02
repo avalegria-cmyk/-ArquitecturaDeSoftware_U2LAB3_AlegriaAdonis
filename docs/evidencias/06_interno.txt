@@ -1,4 +1,0 @@
-$ docker compose exec servicio-producto python (solicitud interna, sin pasar por el gateway)
-http://servicio-cliente:3001/api/clientes -> 401 {"error":"Debes iniciar sesión"}
-http://servicio-producto:3002/api/productos -> 401 {"detail":"Debes iniciar sesión"}
-http://servicio-factura:3003/api/facturas -> 401 {"message":"Debes iniciar sesión","error":"Unauthorized","statusCode":401}

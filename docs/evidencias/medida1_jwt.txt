@@ -1,0 +1,22 @@
+$ bash scripts/pruebas/jwt.sh
+> Clientes sin token
+{"status":401,"error":"Debes iniciar sesión o tu token no es válido"}
+[HTTP 401]
+
+> Clientes con un token falso
+{"status":401,"error":"Debes iniciar sesión o tu token no es válido"}
+[HTTP 401]
+
+> Perfil con un token válido
+{"rol":"ADMINISTRADOR","usuario":"admin"}
+[HTTP 200]
+
+> Encabezado y contenido del token (sin la firma)
+{"alg": "RS256"}
+{"sub": "admin", "aud": "microservicios", "iss": "api-gateway", "exp": 1796171810, "iat": 1796170010, "rol": "ADM
+INISTRADOR"}
+
+> Solicitudes internas sin token (no pasan por el gateway)
+http://servicio-cliente:3001/api/clientes -> 401
+http://servicio-producto:3002/api/productos -> 401
+http://servicio-factura:3003/api/facturas -> 401

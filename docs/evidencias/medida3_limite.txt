@@ -1,0 +1,8 @@
+$ bash scripts/pruebas/limite.sh
+> Seis inicios de sesión seguidos con una contraseña incorrecta
+Intento 1 -> 401
+Intento 2 -> 401
+Intento 3 -> 401
+Intento 4 -> 401
+Intento 5 -> 401
+Intento 6 -> 429 | Retry-After: 59 s

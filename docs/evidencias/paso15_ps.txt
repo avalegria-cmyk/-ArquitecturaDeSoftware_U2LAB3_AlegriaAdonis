@@ -1,0 +1,10 @@
+$ docker compose ps --format 'table {{.Service}}\
+t{{.Status}}\t{{.Ports}}'
+SERVICE             STATUS                    PORTS
+api-gateway         Up 21 seconds             0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp
+frontend            Up 21 seconds             0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+mongodb             Up 27 seconds (healthy)   27017/tcp
+postgres            Up 27 seconds (healthy)   5432/tcp
+servicio-cliente    Up 22 seconds             3001/tcp
+servicio-factura    Up 21 seconds             3003/tcp
+servicio-producto   Up 27 seconds             3002/tcp

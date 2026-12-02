@@ -1,0 +1,24 @@
+$ newman run docs/postman/microservicios.postman_
+collection.json --ssl-extra-ca-certs secrets/tls_ca.pem --env-var contrasena_admin=$ADMIN --env-var contrasena_us
+uario=$USUARIO --disable-unicode --color off --env-var clienteUrl=http://localhost:3001 --env-var productoUrl=htt
+p://localhost:3002 --env-var facturaUrl=http://localhost:3003 > docs/evidencias/newman_local.txt
+$ sed -n '/^Folder 2/,/Correo repetido/p' docs/ev
+idencias/newman_local.txt | sed '$d'
+Folder 2. CRUD Cliente
+Sub-folder Registrar cliente
+  POST http://localhost:3001/api/clientes [201 Created, 288B, 17ms]
+  Pass  Responde 201
+
+Sub-folder Listar clientes
+  GET http://localhost:3001/api/clientes [200 OK, 388B, 4ms]
+  Pass  Responde 200
+
+Sub-folder Consultar cliente
+  GET http://localhost:3001/api/clientes/4 [200 OK, 283B, 3ms]
+  Pass  Responde 200
+
+Sub-folder Actualizar cliente
+  PATCH http://localhost:3001/api/clientes/4 [200 OK, 290B, 6ms]
+  Pass  Responde 200
+  Pass  Solo cambia el nombre
+

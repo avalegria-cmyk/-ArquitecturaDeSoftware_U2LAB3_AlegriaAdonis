@@ -1,0 +1,35 @@
+$ bash scripts/pruebas/auditoria.sh
+> Solicitudes enviadas
+Clientes sin token -> 401
+USUARIO intenta crear un producto -> 403
+ADMINISTRADOR crea el producto 5
+ADMINISTRADOR elimina el producto 5 -> 200
+Usuario con una línea falsa -> 401
+Contraseña incorrecta 1 -> 401
+Contraseña incorrecta 2 -> 401
+Contraseña incorrecta 3 -> 429
+
+> Eventos guardados en /app/logs/auditoria.log
+2026-12-02T00:09:22Z INFO  evento=LOGIN_EXITOSO usuario=admin rol=- ip=192.168.65.1 metodo=POST ruta=/api/auth/lo
+gin estado=200
+2026-12-02T00:09:22Z INFO  evento=LOGIN_EXITOSO usuario=usuario rol=- ip=192.168.65.1 metodo=POST ruta=/api/auth/
+login estado=200
+2026-12-02T00:09:22Z WARN  evento=ACCESO_SIN_AUTENTICAR usuario=- rol=- ip=192.168.65.1 metodo=GET ruta=/api/clie
+ntes estado=401
+2026-12-02T00:09:22Z WARN  evento=ACCESO_DENEGADO usuario=usuario rol=USUARIO ip=192.168.65.1 metodo=POST ruta=/a
+pi/productos estado=403
+2026-12-02T00:09:22Z INFO  evento=OPERACION_REALIZADA usuario=admin rol=ADMINISTRADOR ip=192.168.65.1 metodo=POST
+ ruta=/api/productos estado=201
+2026-12-02T00:09:23Z INFO  evento=OPERACION_REALIZADA usuario=admin rol=ADMINISTRADOR ip=192.168.65.1 metodo=DELE
+TE ruta=/api/productos/5 estado=200
+2026-12-02T00:09:23Z WARN  evento=LOGIN_FALLIDO usuario=x_evento_LOGIN_EXITOSO rol=- ip=192.168.65.1 metodo=POST
+ruta=/api/auth/login estado=401
+2026-12-02T00:09:23Z WARN  evento=LOGIN_FALLIDO usuario=admin rol=- ip=192.168.65.1 metodo=POST ruta=/api/auth/lo
+gin estado=401
+2026-12-02T00:09:23Z WARN  evento=LOGIN_FALLIDO usuario=admin rol=- ip=192.168.65.1 metodo=POST ruta=/api/auth/lo
+gin estado=401
+2026-12-02T00:09:23Z WARN  evento=LIMITE_SUPERADO usuario=- rol=- ip=192.168.65.1 metodo=POST ruta=/api/auth/logi
+n estado=429
+
+> ¿El registro contiene contraseñas o tokens?
+No

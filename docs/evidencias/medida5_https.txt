@@ -1,0 +1,26 @@
+$ bash scripts/pruebas/https.sh
+> Certificado del gateway
+subject= /CN=localhost
+issuer= /CN=CA local microservicios
+notBefore=Dec  1 23:46:56 2026 GMT
+notAfter=Dec  1 23:46:56 2027 GMT
+DNS:localhost, IP Address:127.0.0.1
+
+> Conexiones que comprueban el certificado con la CA local
+https://localhost:3000/ -> HTTP 200, verificación=0 (0 = válido)
+https://localhost:8080/ -> HTTP 200, verificación=0 (0 = válido)
+
+> Versión de TLS
+localhost:3000 -> TLSv1.3
+localhost:8080 -> TLSv1.3
+
+> Respuesta del servidor a TLS 1.1 (versión antigua)
+https://localhost:3000/ -> alert protocol version
+https://localhost:8080/ -> alert protocol version
+
+> Conexión sin confiar en la CA local
+curl: (60) SSL certificate problem: unable to get local issuer certificate
+
+> Solicitudes sin cifrar (http://)
+gateway  -> curl: (52) Empty reply from server HTTP 000
+frontend -> HTTP 301, redirige a https://localhost:8080/

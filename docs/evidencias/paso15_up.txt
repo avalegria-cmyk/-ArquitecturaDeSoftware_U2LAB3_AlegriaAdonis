@@ -1,0 +1,10 @@
+$ docker compose up -d --build 2>&1 | tail -n 9
+ Container microservices_alegria_tapia-servicio-cliente-1 Started
+ Container microservices_alegria_tapia-mongodb-1 Waiting
+ Container microservices_alegria_tapia-mongodb-1 Healthy
+ Container microservices_alegria_tapia-servicio-factura-1 Starting
+ Container microservices_alegria_tapia-servicio-factura-1 Started
+ Container microservices_alegria_tapia-api-gateway-1 Starting
+ Container microservices_alegria_tapia-api-gateway-1 Started
+ Container microservices_alegria_tapia-frontend-1 Starting
+ Container microservices_alegria_tapia-frontend-1 Started

@@ -1,0 +1,24 @@
+$ docker compose -f docker-compose.dev.yml exec -
+T postgres psql -U postgres -d cliente -c 'SELECT codigo, nombre, apellido, correo FROM cliente;'
+ codigo | nombre | apellido |       correo
+--------+--------+----------+--------------------
+      3 | Carlos | Mora     | carlos@example.com
+(1 row)
+
+$ sqlite3 -header -column servicio-producto/data/
+db_producto.db 'SELECT codigo, nombre, precio, stock FROM productos;'
+codigo  nombre   precio  stock
+------  -------  ------  -----
+     1  Teclado    45.5      8
+$ docker compose -f docker-compose.dev.yml exec -
+T mongodb sh -c 'mongosh --quiet -u root -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin factura
+--eval "db.facturas.find({}, {_id: 0, codigo: 1, cod_cliente: 1, total: 1, iva: 1, total_a_pagar: 1})"'
+[
+  {
+    codigo: 'L001',
+    cod_cliente: 3,
+    total: 91,
+    iva: 13.65,
+    total_a_pagar: 104.65
+  }
+]

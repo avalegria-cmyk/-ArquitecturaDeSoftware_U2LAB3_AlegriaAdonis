@@ -1,9 +1,0 @@
-$ for i in 1 2 3 4 5 6; do curl ... /api/auth/login (contraseña incorrecta); done
-Intento 1: 401 Unauthorized  
-Intento 2: 401 Unauthorized  
-Intento 3: 401 Unauthorized  
-Intento 4: 401 Unauthorized  
-Intento 5: 401 Unauthorized  
-Intento 6: 429 Too Many Requests | Retry-After: 59
-
-{"status":429,"error":"Demasiadas solicitudes. Intenta nuevamente en unos segundos"}

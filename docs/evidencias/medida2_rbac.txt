@@ -1,0 +1,21 @@
+$ bash scripts/pruebas/rbac.sh
+> USUARIO consulta productos
+
+[HTTP 200]
+
+> USUARIO intenta crear un producto
+{"status":403,"error":"No tienes permiso para realizar esta operación"}
+[HTTP 403]
+
+> USUARIO intenta eliminar una factura
+{"status":403,"error":"No tienes permiso para realizar esta operación"}
+[HTTP 403]
+
+> ADMINISTRADOR crea un producto
+{"codigo":5,"nombre":"Producto de prueba","descripcion":"","precio":20.0,"stock":3}
+[HTTP 201]
+
+> ADMINISTRADOR elimina ese producto
+{"mensaje":"Producto eliminado correctamente"}
+[HTTP 200]
+

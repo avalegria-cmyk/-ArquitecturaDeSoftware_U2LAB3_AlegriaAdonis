@@ -1,0 +1,21 @@
+$ curl -s --cacert secrets/tls_ca.pem https://loc
+alhost:3000/api/facturas -H "Authorization: Bearer $TOKEN" | python3 -c 'import sys,json; print("facturas:", [f["
+codigo"] for f in json.load(sys.stdin)])'
+facturas: ['F001', 'F002', 'F003']
+$ docker compose down 2>&1 | tail -n 1
+ Network microservices_alegria_tapia_public-network Removed
+$ docker compose up -d 2>&1 | tail -n 1
+ Container microservices_alegria_tapia-frontend-1 Started
+$ sleep 20
+$ curl -s --cacert secrets/tls_ca.pem https://loc
+alhost:3000/api/clientes -H "Authorization: Bearer $TOKEN" | python3 -c 'import sys,json; print("clientes:", [f["
+codigo"] for f in json.load(sys.stdin)])'
+clientes: [1, 3]
+$ curl -s --cacert secrets/tls_ca.pem https://loc
+alhost:3000/api/productos -H "Authorization: Bearer $TOKEN" | python3 -c 'import sys,json; print("productos:", [f
+["codigo"] for f in json.load(sys.stdin)])'
+productos: [1, 2, 3, 4]
+$ curl -s --cacert secrets/tls_ca.pem https://loc
+alhost:3000/api/facturas -H "Authorization: Bearer $TOKEN" | python3 -c 'import sys,json; print("facturas:", [f["
+codigo"] for f in json.load(sys.stdin)])'
+facturas: ['F001', 'F002', 'F003']

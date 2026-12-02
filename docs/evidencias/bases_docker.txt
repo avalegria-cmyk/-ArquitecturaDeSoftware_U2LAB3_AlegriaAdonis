@@ -1,0 +1,23 @@
+$ docker compose exec -T postgres psql -U postgre
+s -d cliente -c 'SELECT codigo, nombre, apellido, correo FROM cliente;'
+ codigo | nombre |  apellido   |         correo
+--------+--------+-------------+-------------------------
+      1 | Ana    | Pérez       | ana.perez@example.com
+      3 | Luis   | Torres Vega | luis.torres@example.com
+(2 rows)
+
+$ docker compose exec -T servicio-producto python
+ -c "import sqlite3; [print(f) for f in sqlite3.connect('data/db_producto.db').execute('SELECT codigo, nombre, pr
+ecio, stock FROM productos')]"
+(1, 'Mouse', 12.5, 20)
+(2, 'Teclado', 45.5, 8)
+(3, 'Monitor', 145.0, 5)
+(4, 'Parlante', 20.0, 3)
+$ docker compose exec -T mongodb sh -c 'mongosh -
+-quiet -u root -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin factura --eval "db.facturas.find({
+}, {_id: 0, codigo: 1, total: 1, iva: 1, total_a_pagar: 1}).toArray()"'
+[
+  { codigo: 'F001', total: 261, iva: 38.33, total_a_pagar: 293.83 },
+  { codigo: 'F002', total: 12.5, iva: 1.88, total_a_pagar: 14.38 },
+  { codigo: 'F003', total: 12.5, iva: 1.88, total_a_pagar: 14.38 }
+]
