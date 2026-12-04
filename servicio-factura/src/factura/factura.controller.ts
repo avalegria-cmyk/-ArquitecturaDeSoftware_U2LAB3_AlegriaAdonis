@@ -1,7 +1,7 @@
 import { Body, Controller, Delete, Get, Headers, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { ApiBearerAuth } from '@nestjs/swagger';
-import { Roles } from '../auth/roles.decorator.js';
-import { ActualizarDetalleDto, ActualizarFacturaDto, CrearDetalleDto, CrearFacturaDto } from './dto/factura.dto.js';
+import { type Cuenta, CuentaActual, Roles } from '../auth/roles.decorator.js';
+import { ActualizarDetalleDto, ActualizarFacturaDto, CompraDto, CrearDetalleDto, CrearFacturaDto } from './dto/factura.dto.js';
 import { FacturaService } from './factura.service.js';
 
 @ApiBearerAuth()
@@ -10,19 +10,29 @@ import { FacturaService } from './factura.service.js';
 export class FacturaController {
     constructor(private readonly facturaService: FacturaService) {}
 
+    // El CLIENTE también consulta, pero el servicio solo le devuelve sus facturas
     @Get()
-    listar() {
-        return this.facturaService.listar();
+    @Roles('ADMINISTRADOR', 'USUARIO', 'CLIENTE')
+    listar(@CuentaActual() cuenta: Cuenta) {
+        return this.facturaService.listar(cuenta);
     }
 
     @Get(':codigo')
-    consultar(@Param('codigo') codigo: string) {
-        return this.facturaService.consultar(codigo);
+    @Roles('ADMINISTRADOR', 'USUARIO', 'CLIENTE')
+    consultar(@Param('codigo') codigo: string, @CuentaActual() cuenta: Cuenta) {
+        return this.facturaService.consultar(codigo, cuenta);
     }
 
     @Post()
     crear(@Body() data: CrearFacturaDto, @Headers('authorization') auth: string) {
         return this.facturaService.crear(data, auth);
+    }
+
+    // Compra desde el carrito de la tienda: solo una cuenta CLIENTE y siempre a su propio nombre
+    @Post('compras')
+    @Roles('CLIENTE')
+    comprar(@Body() data: CompraDto, @CuentaActual() cuenta: Cuenta, @Headers('authorization') auth: string) {
+        return this.facturaService.comprar(data, cuenta, auth);
     }
 
     @Patch(':codigo')
@@ -39,8 +49,9 @@ export class FacturaController {
 
     // Detalles de la factura
     @Get(':codigo/detalle')
-    listarDetalles(@Param('codigo') codigo: string) {
-        return this.facturaService.listarDetalles(codigo);
+    @Roles('ADMINISTRADOR', 'USUARIO', 'CLIENTE')
+    listarDetalles(@Param('codigo') codigo: string, @CuentaActual() cuenta: Cuenta) {
+        return this.facturaService.listarDetalles(codigo, cuenta);
     }
 
     @Post(':codigo/detalle')

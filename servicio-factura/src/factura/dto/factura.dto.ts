@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsInt, IsISO8601, IsNumber, IsOptional, IsString, Matches, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsInt, IsISO8601, IsNumber, IsOptional, IsString, Matches, Max, Min, ValidateIf, ValidateNested } from 'class-validator';
 
 const ENTERO_MAXIMO = 2147483647;
 
@@ -69,4 +69,14 @@ export class ActualizarFacturaDto {
     @ValidateIf((_, valor) => valor !== undefined)
     @IsNumber({ maxDecimalPlaces: 2 }) @Min(0) @Max(1000000)
     descuento?: number;
+}
+
+// Compra desde el carrito de la tienda: solo productos y cantidades.
+// El cliente, la fecha, el código y los precios los pone el servidor
+export class CompraDto {
+    @ApiProperty({ type: [CrearDetalleDto], example: [{ cod_producto: 1, cantidad: 2 }] })
+    @IsArray() @ArrayMinSize(1, { message: 'El carrito está vacío' }) @ArrayMaxSize(50)
+    @ValidateNested({ each: true })
+    @Type(() => CrearDetalleDto)
+    productos: CrearDetalleDto[];
 }

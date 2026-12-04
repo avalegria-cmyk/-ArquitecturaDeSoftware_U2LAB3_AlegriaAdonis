@@ -10,8 +10,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
 import org.springframework.security.config.web.server.SecurityWebFiltersOrder;
 import org.springframework.security.config.web.server.ServerHttpSecurity;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.authentication.JwtGrantedAuthoritiesConverter;
 import org.springframework.security.oauth2.server.resource.authentication.ReactiveJwtAuthenticationConverterAdapter;
@@ -30,6 +28,7 @@ public class SecurityConfig {
 
     private static final String ADMIN = "ADMINISTRADOR";
     private static final String USUARIO = "USUARIO";
+    private static final String CLIENTE = "CLIENTE";
 
     @Bean
     SecurityWebFilterChain seguridad(ServerHttpSecurity http,
@@ -64,7 +63,14 @@ public class SecurityConfig {
             .authorizeExchange(auth -> auth
                 .pathMatchers(HttpMethod.GET, "/").permitAll()
                 .pathMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                // Catálogo público: el inventario se puede ver sin iniciar sesión
+                .pathMatchers(HttpMethod.GET, "/api/productos", "/api/productos/*").permitAll()
+                // CLIENTE solo consulta; el servicio Factura le devuelve únicamente sus facturas
+                .pathMatchers(HttpMethod.GET, "/api/auth/perfil", "/api/facturas", "/api/facturas/**")
+                    .hasAnyRole(ADMIN, USUARIO, CLIENTE)
                 .pathMatchers(HttpMethod.GET, "/api/**").hasAnyRole(ADMIN, USUARIO)
+                // El carrito de la tienda: solo una cuenta CLIENTE compra, y la factura sale a su nombre
+                .pathMatchers(HttpMethod.POST, "/api/facturas/compras").hasRole(CLIENTE)
                 .pathMatchers(HttpMethod.POST, "/api/facturas", "/api/facturas/*/detalle").hasAnyRole(ADMIN, USUARIO)
                 .pathMatchers(HttpMethod.PATCH, "/api/facturas/*/detalle/*").hasAnyRole(ADMIN, USUARIO)
                 .pathMatchers("/api/**").hasRole(ADMIN)
@@ -101,10 +107,5 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
         return source;
-    }
-
-    @Bean
-    PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
     }
 }

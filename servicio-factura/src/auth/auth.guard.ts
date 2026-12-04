@@ -3,7 +3,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable, OnModule
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { importSPKI, jwtVerify } from 'jose';
-import { ROLES_KEY, type Rol } from './roles.decorator.js';
+import { type Cuenta, ROLES_KEY, type Rol } from './roles.decorator.js';
 
 // Autenticación y RBAC: este servicio no confía en que el gateway ya validó
 @Injectable()
@@ -29,6 +29,7 @@ export class AuthGuard implements CanActivate, OnModuleInit {
         }
 
         let rol: unknown;
+        let codigo: unknown;
         try {
             const { payload } = await jwtVerify(token, this.clavePublica, {
                 algorithms: ['RS256'],
@@ -37,6 +38,7 @@ export class AuthGuard implements CanActivate, OnModuleInit {
                 requiredClaims: ['exp', 'sub'],
             });
             rol = payload.rol;
+            codigo = payload.codigo;
         } catch {
             throw new UnauthorizedException('El token no es válido o ya expiró');
         }
@@ -49,6 +51,11 @@ export class AuthGuard implements CanActivate, OnModuleInit {
         if (!roles.includes(rol as Rol)) {
             throw new ForbiddenException('No tienes permiso para realizar esta operación');
         }
+        // Un CLIENTE sin código no podría filtrar sus facturas
+        if (rol === 'CLIENTE' && typeof codigo !== 'number') {
+            throw new ForbiddenException('El token no identifica al cliente');
+        }
+        request.cuenta = { rol: rol as Rol, codigo: typeof codigo === 'number' ? codigo : undefined } satisfies Cuenta;
         return true;
     }
 }
