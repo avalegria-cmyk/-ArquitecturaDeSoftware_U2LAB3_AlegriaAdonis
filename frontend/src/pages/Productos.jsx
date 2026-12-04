@@ -1,12 +1,12 @@
-import { dinero } from '../api.js';
 import Crud from '../components/Crud.jsx';
-import Icon from '../components/Icon.jsx';
+import TarjetaProducto from '../components/TarjetaProducto.jsx';
 
 const campos = [
   { nombre: 'nombre', etiqueta: 'Nombre del producto', maxLength: 60, placeholder: 'Ej. Teclado' },
   { nombre: 'descripcion', etiqueta: 'Descripción (opcional)', maxLength: 150, placeholder: 'Describe brevemente el producto' },
   { nombre: 'precio', etiqueta: 'Precio', type: 'number', min: '0.01', step: '0.01', prefijo: '$', mitad: true },
   { nombre: 'stock', etiqueta: 'Stock', type: 'number', min: '0', step: '1', mitad: true },
+  { nombre: 'imagen', etiqueta: 'Imagen del producto (opcional)', tipo: 'imagen' },
 ];
 
 const validar = ({ nombre, descripcion, precio, stock }) => {
@@ -29,9 +29,9 @@ const config = {
     icono: 'box',
     kicker: 'CATÁLOGO COMERCIAL',
     titulo: 'Productos',
-    descripcion: 'Organiza tu catálogo, controla existencias y mantén tus precios actualizados.',
+    descripcion: 'Organiza tu catálogo, controla existencias, mantén tus precios actualizados y sube la foto de cada producto.',
   },
-  panel: 'Añade la información del producto a tu catálogo.',
+  panel: 'Añade la información y la foto del producto a tu catálogo.',
   lista: {
     kicker: 'INVENTARIO',
     titulo: 'Catálogo',
@@ -40,26 +40,29 @@ const config = {
   },
   campos,
   validar,
-  preparar: (v) => ({ ...v, precio: Number(v.precio), stock: Number(v.stock) }),
+  // La imagen solo se envía si se agregó, se cambió o se quitó (null la borra)
+  preparar: ({ imagen, ...v }, original) => ({
+    ...v,
+    precio: Number(v.precio),
+    stock: Number(v.stock),
+    ...(imagen !== (original?.imagen ?? '') ? { imagen: imagen || null } : {}),
+  }),
   nombre: (p) => p.nombre,
-  columnas: [
-    {
-      titulo: 'PRODUCTO',
-      valor: (p) => (
-        <div className="table-person">
-          <span className="product-avatar"><Icon name="box" size={17} /></span>
-          <span><strong>{p.nombre}</strong><small>{p.descripcion || 'Sin descripción'}</small></span>
-        </div>
-      ),
-    },
-    { titulo: 'PRECIO', clase: 'price-cell', valor: (p) => dinero(p.precio) },
-    {
-      titulo: 'STOCK',
-      valor: (p) => <span className={`stock-pill ${p.stock === 0 ? 'stock-empty' : ''}`}>{p.stock} unidades</span>,
-    },
-  ],
+  // Cada producto se ve en una tarjeta con su foto, igual que en la tienda
+  tarjeta: (p, acciones, activo) => <TarjetaProducto key={p.codigo} producto={p} acciones={acciones} activo={activo} />,
+};
+
+// Para una cuenta CLIENTE la sección funciona como tienda: cada tarjeta tiene "Agregar al carrito"
+const configCliente = {
+  ...config,
+  encabezado: {
+    ...config.encabezado,
+    kicker: 'TIENDA',
+    descripcion: 'Elige tus productos y agrégalos al carrito. Al comprar, tu factura se genera al instante.',
+  },
+  tarjeta: (p) => <TarjetaProducto key={p.codigo} producto={p} comprable />,
 };
 
 export default function Productos(props) {
-  return <Crud config={config} {...props} />;
+  return <Crud config={props.rol === 'CLIENTE' ? configCliente : config} {...props} />;
 }

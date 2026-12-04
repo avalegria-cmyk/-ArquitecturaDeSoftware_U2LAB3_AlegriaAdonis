@@ -3,7 +3,8 @@ import { api, dinero } from '../api.js';
 import Icon from '../components/Icon.jsx';
 import Totales from '../components/Totales.jsx';
 
-export default function DetalleFactura({ factura, clientes, productos, nombreCliente, esAdmin, alCambiar }) {
+// soloLectura: el CLIENTE ve el detalle, pero no puede cambiar cantidades ni agregar productos
+export default function DetalleFactura({ factura, clientes, productos, nombreCliente, esAdmin, soloLectura, alCambiar }) {
   const ruta = `/facturas/${factura.codigo}`;
   const [datos, setDatos] = useState({
     fecha: factura.fecha.slice(0, 10),
@@ -98,7 +99,7 @@ export default function DetalleFactura({ factura, clientes, productos, nombreCli
             <thead>
               <tr>
                 <th>PRODUCTO</th><th className="numero">PRECIO</th><th className="numero">CANTIDAD</th>
-                <th className="numero">SUBTOTAL</th><th className="actions-heading">ACCIONES</th>
+                <th className="numero">SUBTOTAL</th>{!soloLectura && <th className="actions-heading">ACCIONES</th>}
               </tr>
             </thead>
             <tbody>
@@ -118,7 +119,7 @@ export default function DetalleFactura({ factura, clientes, productos, nombreCli
                     ) : d.cantidad}
                   </td>
                   <td className="numero price-cell">{dinero(d.subtotal)}</td>
-                  <td>
+                  {!soloLectura && <td>
                     <div className="row-actions">
                       {edicion?.codigo === d.codigo ? (
                         <button className="icon-button edit-action" title="Guardar" aria-label="Guardar cantidad"
@@ -140,7 +141,7 @@ export default function DetalleFactura({ factura, clientes, productos, nombreCli
                         </button>
                       )}
                     </div>
-                  </td>
+                  </td>}
                 </tr>
               ))}
             </tbody>
@@ -148,7 +149,7 @@ export default function DetalleFactura({ factura, clientes, productos, nombreCli
         </div>
       )}
 
-      <form className="invoice-draft-line detail-add" onSubmit={agregar} noValidate>
+      {!soloLectura && <form className="invoice-draft-line detail-add" onSubmit={agregar} noValidate>
         <label className="field"><span>Agregar producto</span>
           <select value={linea.cod_producto} onChange={(e) => setLinea({ ...linea, cod_producto: e.target.value })}>
             <option value="">Selecciona un producto</option>
@@ -162,7 +163,7 @@ export default function DetalleFactura({ factura, clientes, productos, nombreCli
         <button type="submit" className="icon-button add-action" title="Agregar" aria-label="Agregar" disabled={enviando}>
           <Icon name="plus" size={17} />
         </button>
-      </form>
+      </form>}
 
       <Totales {...factura} />
       {mensaje && (

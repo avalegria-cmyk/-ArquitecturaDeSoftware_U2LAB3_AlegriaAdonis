@@ -8,16 +8,22 @@ import Modal from '../components/Modal.jsx';
 import useLista from '../components/useLista.js';
 import DetalleFactura from './DetalleFactura.jsx';
 import NuevaFactura from './NuevaFactura.jsx';
+import { ROL_CLIENTE } from './Clientes.jsx';
 
-export default function Facturas({ esAdmin, avisar }) {
+// El CLIENTE solo consulta: el servicio Factura le devuelve únicamente sus facturas
+export default function Facturas({ esAdmin, rol, nombre, avisar }) {
+  const esCliente = rol === 'CLIENTE';
   const lista = useLista('/facturas');
-  const clientes = useLista('/clientes');
+  const clientes = useLista(esCliente ? null : '/clientes'); // CLIENTE no puede ver otras cuentas
   const productos = useLista('/productos');
   const [version, setVersion] = useState(0); // cambia para limpiar el formulario
   const [abierta, setAbierta] = useState(null);
   const [eliminando, setEliminando] = useState(null);
 
+  // Las facturas solo se emiten a cuentas con rol CLIENTE
+  const cuentasCliente = clientes.datos.filter((c) => c.id_rol === ROL_CLIENTE);
   const nombreCliente = (codigo) => {
+    if (esCliente) return nombre;
     const cliente = clientes.datos.find((c) => c.codigo === codigo);
     return cliente ? `${cliente.nombre} ${cliente.apellido}` : `Cliente #${codigo}`;
   };
@@ -44,24 +50,28 @@ export default function Facturas({ esAdmin, avisar }) {
       <Encabezado
         icono="receipt"
         kicker="VENTAS Y DOCUMENTOS"
-        titulo="Facturación"
-        descripcion="Registra facturas con sus productos y revisa automáticamente impuestos y totales."
+        titulo={esCliente ? 'Mis facturas' : 'Facturación'}
+        descripcion={esCliente
+          ? 'Consulta las facturas emitidas a tu nombre con sus productos y totales.'
+          : 'Registra facturas con sus productos y revisa automáticamente impuestos y totales.'}
         metrica={contar(n, 'factura', 'facturas')}
       />
       {errorDatos && <div className="alert error" role="alert"><Icon name="alerta" size={18} />{errorDatos}</div>}
 
-      <div className="invoice-tools">
-        <NuevaFactura
-          key={version}
-          clientes={clientes.datos}
-          productos={productos.datos}
-          alCrear={() => {
-            setVersion((v) => v + 1);
-            avisar('Factura registrada correctamente');
-            lista.recargar();
-          }}
-        />
-      </div>
+      {!esCliente && (
+        <div className="invoice-tools">
+          <NuevaFactura
+            key={version}
+            clientes={cuentasCliente}
+            productos={productos.datos}
+            alCrear={() => {
+              setVersion((v) => v + 1);
+              avisar('Factura registrada correctamente');
+              lista.recargar();
+            }}
+          />
+        </div>
+      )}
 
       <div className="invoice-list-heading">
         <div><span className="panel-kicker">ACTIVIDAD RECIENTE</span><h2>Facturas registradas</h2></div>
@@ -69,7 +79,13 @@ export default function Facturas({ esAdmin, avisar }) {
       </div>
       {n === 0 ? (
         <section className="surface invoice-empty">
-          <Estado lista={lista} vacio="Aún no hay facturas" detalle="Registra una factura con al menos un producto." />
+          <Estado
+            lista={lista}
+            vacio={esCliente ? 'Aún no tienes facturas' : 'Aún no hay facturas'}
+            detalle={esCliente
+              ? 'Cuando se emita una factura a tu nombre, aparecerá aquí.'
+              : 'Registra una factura con al menos un producto.'}
+          />
         </section>
       ) : (
         <div className="invoice-grid">
@@ -115,10 +131,11 @@ export default function Facturas({ esAdmin, avisar }) {
         <Modal titulo={`Factura ${factura.codigo}`} kicker="DETALLE DE LA FACTURA" ancho alCerrar={() => setAbierta(null)}>
           <DetalleFactura
             factura={factura}
-            clientes={clientes.datos}
+            clientes={cuentasCliente}
             productos={productos.datos}
             nombreCliente={nombreCliente(factura.cod_cliente)}
             esAdmin={esAdmin}
+            soloLectura={esCliente}
             alCambiar={lista.recargar}
           />
         </Modal>

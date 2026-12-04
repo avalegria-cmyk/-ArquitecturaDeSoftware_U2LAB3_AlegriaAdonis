@@ -7,7 +7,7 @@ import Formulario from './Formulario.jsx';
 import Icon from './Icon.jsx';
 import useLista from './useLista.js';
 
-// Pantalla CRUD usada por Clientes y Productos: formulario a la izquierda y tabla a la derecha
+// Pantalla CRUD usada por Clientes y Productos: formulario a la izquierda y lista (tabla o tarjetas) a la derecha
 export default function Crud({ config, esAdmin, avisar }) {
   const { ruta, singular, plural, encabezado, panel, lista: textos, campos, validar, preparar, nombre, columnas } = config;
   const lista = useLista(ruta);
@@ -15,14 +15,16 @@ export default function Crud({ config, esAdmin, avisar }) {
   const [version, setVersion] = useState(0); // cambia para limpiar el formulario
   const [eliminando, setEliminando] = useState(null);
 
-  const inicial = Object.fromEntries(campos.map((c) => [c.nombre, String(editando?.[c.nombre] ?? '')]));
+  // La contraseña nunca llega desde la API, así que al editar empieza vacía
+  const inicial = Object.fromEntries(campos.map((c) => [c.nombre, String(editando?.[c.nombre] ?? c.inicial ?? '')]));
   const limpiar = () => { setEditando(null); setVersion((v) => v + 1); };
 
   const guardar = async (valores) => {
     const nuevo = !editando;
     await api(nuevo ? ruta : `${ruta}/${editando.codigo}`, {
       method: nuevo ? 'POST' : 'PATCH',
-      body: preparar(valores),
+      // Se pasa el registro original para enviar solo lo que cambió (por ejemplo, la imagen)
+      body: preparar(valores, editando),
     });
     limpiar();
     avisar(`${singular} ${nuevo ? 'registrado' : 'actualizado'} correctamente`);
@@ -42,6 +44,19 @@ export default function Crud({ config, esAdmin, avisar }) {
   };
 
   const n = lista.datos.length;
+
+  const acciones = (fila) => (
+    <div className="row-actions">
+      <button className="icon-button edit-action" title="Editar" aria-label={`Editar ${nombre(fila)}`}
+        onClick={() => setEditando(fila)}>
+        <Icon name="edit" size={16} />
+      </button>
+      <button className="icon-button delete-action" title="Eliminar" aria-label={`Eliminar ${nombre(fila)}`}
+        onClick={() => setEliminando(fila)}>
+        <Icon name="trash" size={16} />
+      </button>
+    </div>
+  );
 
   return (
     <section className="section-view">
@@ -75,7 +90,13 @@ export default function Crud({ config, esAdmin, avisar }) {
             <span className="count-pill">{contar(n, 'registro', 'registros')}</span>
           </div>
           <Estado lista={lista} vacio={textos.vacio} detalle={esAdmin ? textos.detalle : undefined} />
-          {n > 0 && (
+          {/* Con "tarjeta" en la configuración la lista se muestra en tarjetas; si no, en tabla */}
+          {n > 0 && config.tarjeta && (
+            <ul className="tienda-grid crud-grid">
+              {lista.datos.map((fila) => config.tarjeta(fila, esAdmin ? acciones(fila) : null, editando?.codigo === fila.codigo))}
+            </ul>
+          )}
+          {n > 0 && !config.tarjeta && (
             <div className="table-wrap">
               <table>
                 <thead>
@@ -90,20 +111,7 @@ export default function Crud({ config, esAdmin, avisar }) {
                       {columnas.map((c) => (
                         <td key={c.titulo} className={c.clase}>{c.valor(fila)}</td>
                       ))}
-                      {esAdmin && (
-                        <td>
-                          <div className="row-actions">
-                            <button className="icon-button edit-action" title="Editar" aria-label={`Editar ${nombre(fila)}`}
-                              onClick={() => setEditando(fila)}>
-                              <Icon name="edit" size={16} />
-                            </button>
-                            <button className="icon-button delete-action" title="Eliminar" aria-label={`Eliminar ${nombre(fila)}`}
-                              onClick={() => setEliminando(fila)}>
-                              <Icon name="trash" size={16} />
-                            </button>
-                          </div>
-                        </td>
-                      )}
+                      {esAdmin && <td>{acciones(fila)}</td>}
                     </tr>
                   ))}
                 </tbody>

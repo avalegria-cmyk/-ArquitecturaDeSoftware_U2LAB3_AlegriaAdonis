@@ -1,26 +1,53 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../api.js';
 import Icon from '../components/Icon.jsx';
 
-const ANIO = new Date().getFullYear();
+const sinAnimaciones = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export default function Login({ alEntrar, aviso }) {
-  const [datos, setDatos] = useState({ usuario: '', contrasena: '' });
+// Panel de inicio de sesión que se despliega debajo del botón "Iniciar sesión" de la tienda.
+// Usa <dialog>: bloquea el resto de la página, maneja el foco y se cierra con Escape
+export default function Login({ alEntrar, aviso, nota, alCerrar, anclaRef }) {
+  const dialogo = useRef(null);
+  const correo = useRef(null);
+  const [datos, setDatos] = useState({ correo: '', contrasena: '' });
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [cerrando, setCerrando] = useState(false);
+
+  useEffect(() => {
+    const panel = dialogo.current;
+    // Coloca el panel justo debajo del botón que lo abrió
+    const ubicar = () => {
+      const boton = anclaRef?.current?.getBoundingClientRect();
+      if (!boton) return;
+      panel.style.setProperty('--ancla-arriba', `${boton.bottom + 12}px`);
+      panel.style.setProperty('--ancla-derecha', `${document.documentElement.clientWidth - boton.right}px`);
+    };
+    ubicar();
+    panel.showModal();
+    correo.current.focus();
+    window.addEventListener('resize', ubicar);
+    return () => {
+      window.removeEventListener('resize', ubicar);
+      panel.close();
+    };
+  }, [anclaRef]);
+
+  // Primero corre la animación de cierre y al terminar se quita el panel
+  const cerrar = () => (sinAnimaciones() ? alCerrar() : setCerrando(true));
 
   const cambiar = (e) => setDatos({ ...datos, [e.target.name]: e.target.value });
 
   const enviar = async (e) => {
     e.preventDefault();
-    if (!datos.usuario.trim() || !datos.contrasena) {
-      setError('Escribe tu usuario y contraseña');
+    if (!datos.correo.trim() || !datos.contrasena) {
+      setError('Escribe tu correo y tu contraseña');
       return;
     }
     setEnviando(true);
     setError('');
     try {
-      alEntrar(await api('/auth/login', { method: 'POST', body: datos }));
+      alEntrar(await api('/auth/login', { method: 'POST', body: { ...datos, correo: datos.correo.trim() } }));
     } catch (fallo) {
       setError(fallo.message);
       setEnviando(false);
@@ -29,58 +56,46 @@ export default function Login({ alEntrar, aviso }) {
 
   const mensaje = error || aviso;
 
+  // Un clic fuera del panel (sobre el fondo oscuro) también lo cierra
   return (
-    <main className="login-page">
-      <section className="login-showcase">
-        <span className="brand">
-          <span className="brand-mark"><Icon name="spark" size={21} /></span>
-          <span className="brand-name">Sistema <span>Facturación</span></span>
-        </span>
-        <div className="showcase-content">
-          <div className="showcase-kicker"><span /> CLIENTES · PRODUCTOS · FACTURAS</div>
-          <h1>Tus operaciones,<br />en <em>armonía.</em></h1>
-          <p>Gestiona clientes, productos y facturas desde un mismo lugar, a través del API Gateway.</p>
-          <div className="showcase-card">
-            <div className="showcase-card-icon"><Icon name="receipt" size={20} /></div>
-            <div><strong>Totales calculados en el servidor</strong><span>El IVA y el total no se pueden modificar.</span></div>
-            <Icon name="check" size={18} />
-          </div>
+    <dialog
+      ref={dialogo}
+      className={`login-dialog ${cerrando ? 'cerrando' : ''}`}
+      aria-labelledby="titulo-login"
+      onCancel={(e) => { e.preventDefault(); cerrar(); }}
+      onClick={(e) => e.target === e.currentTarget && cerrar()}
+      onAnimationEnd={(e) => cerrando && e.target === e.currentTarget && alCerrar()}
+    >
+      <div className="login-contenido">
+        <div className="login-cabecera">
+          <span className="login-heading-icon"><Icon name="shield" size={21} /></span>
+          <button type="button" className="icon-button" onClick={cerrar} title="Cerrar" aria-label="Cerrar inicio de sesión">
+            <Icon name="close" size={18} />
+          </button>
         </div>
-        <div className="showcase-footnote"><span>03</span> Práctica de microservicios con contenedores</div>
-      </section>
+        <h2 id="titulo-login">Inicia sesión</h2>
+        <p className="login-subtitle">Entra con tu cuenta para comprar, ver tus facturas o administrar el sistema.</p>
+        {nota && <p className="login-nota"><Icon name="cart" size={16} />{nota}</p>}
 
-      <section className="login-panel">
-        <div className="login-form-wrap">
-          <div className="login-mobile-brand brand">
-            <span className="brand-mark"><Icon name="spark" size={21} /></span>
-            <span className="brand-name">Sistema <span>Facturación</span></span>
-          </div>
-          <div className="login-heading-icon"><Icon name="shield" size={21} /></div>
-          <p className="eyebrow">ACCESO AL SISTEMA</p>
-          <h2>Inicia sesión</h2>
-          <p className="login-subtitle">Ingresa tus credenciales para gestionar clientes, productos y facturas.</p>
-
-          <form className="login-form" onSubmit={enviar} noValidate>
-            <label className="field">
-              <span>Usuario</span>
-              <input name="usuario" autoComplete="username" maxLength={50} placeholder="Tu nombre de usuario"
-                value={datos.usuario} onChange={cambiar} autoFocus />
-            </label>
-            <label className="field">
-              <span>Contraseña</span>
-              <input name="contrasena" type="password" autoComplete="current-password" maxLength={72}
-                placeholder="Ingresa tu contraseña" value={datos.contrasena} onChange={cambiar} />
-            </label>
-            {mensaje && <div className="login-error" role="alert"><Icon name="alerta" size={17} />{mensaje}</div>}
-            <button className="button button-primary login-submit" type="submit" disabled={enviando}>
-              <span>{enviando ? 'Validando acceso…' : 'Iniciar sesión'}</span>
-              <Icon name="login" size={18} />
-            </button>
-          </form>
-          <div className="login-security"><Icon name="shield" size={15} /> Conexión HTTPS · Sesión con JWT de 30 minutos</div>
-        </div>
-        <div className="login-bottom">© {ANIO} Sistema Facturación · Arquitectura de Software</div>
-      </section>
-    </main>
+        <form className="login-form" onSubmit={enviar} noValidate>
+          <label className="field">
+            <span>Correo electrónico</span>
+            <input ref={correo} name="correo" type="email" autoComplete="username" maxLength={120} placeholder="nombre@empresa.com"
+              value={datos.correo} onChange={cambiar} />
+          </label>
+          <label className="field">
+            <span>Contraseña</span>
+            <input name="contrasena" type="password" autoComplete="current-password" maxLength={72}
+              placeholder="Ingresa tu contraseña" value={datos.contrasena} onChange={cambiar} />
+          </label>
+          {mensaje && <div className="login-error" role="alert"><Icon name="alerta" size={17} />{mensaje}</div>}
+          <button className="button button-primary login-submit" type="submit" disabled={enviando}>
+            <span>{enviando ? 'Validando acceso…' : 'Iniciar sesión'}</span>
+            <Icon name="login" size={18} />
+          </button>
+        </form>
+        <div className="login-security"><Icon name="shield" size={15} /> Conexión HTTPS · Sesión con JWT de 30 minutos</div>
+      </div>
+    </dialog>
   );
 }
