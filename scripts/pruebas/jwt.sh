@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Medida: autenticación con JWT
 . "$(dirname "$0")/comun.sh"
-TOKEN=$(token admin ADMINISTRADOR)
+TOKEN=$(token ADMINISTRADOR)
 exigir "$TOKEN"
 
 solicitud "Clientes sin token" "$API/api/clientes"
@@ -15,7 +15,7 @@ for parte in sys.stdin.read().split(".")[:2]:
     print(json.dumps(json.loads(base64.urlsafe_b64decode(parte + "=" * (-len(parte) % 4)))))'
 
 echo
-echo "> Solicitudes internas sin token (no pasan por el gateway)"
+echo "> Solicitudes internas sin token (no pasan por el gateway). Producto responde 200 porque el catálogo es público"
 docker compose exec -T servicio-producto python - <<'PY'
 import urllib.request, urllib.error
 for url in ("http://servicio-cliente:3001/api/clientes",

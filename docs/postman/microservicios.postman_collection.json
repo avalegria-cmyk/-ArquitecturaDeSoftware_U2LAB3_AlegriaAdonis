@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Práctica 3 - Microservicios",
-    "description": "Escribe en las variables de la colección las contraseñas de secrets/credenciales_demo.txt. Ejecuta las carpetas en orden.",
+    "description": "Escribe en las variables de la colección las contraseñas de secrets/credenciales_demo.txt (las cuentas inician sesión con su correo). Ejecuta las carpetas en orden.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -34,6 +34,14 @@
       "value": "{{baseUrl}}"
     },
     {
+      "key": "correo_admin",
+      "value": "admin@facturacion.local"
+    },
+    {
+      "key": "correo_usuario",
+      "value": "usuario@facturacion.local"
+    },
+    {
       "key": "contrasena_admin",
       "value": ""
     },
@@ -60,6 +68,22 @@
     {
       "key": "cod_producto",
       "value": ""
+    },
+    {
+      "key": "token_cliente",
+      "value": ""
+    },
+    {
+      "key": "stock_antes",
+      "value": ""
+    },
+    {
+      "key": "precio_producto",
+      "value": ""
+    },
+    {
+      "key": "cod_compra",
+      "value": ""
     }
   ],
   "item": [
@@ -80,7 +104,7 @@
             "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"usuario\":\"admin\",\"contrasena\":\"{{contrasena_admin}}\"}"
+              "raw": "{\"correo\":\"{{correo_admin}}\",\"contrasena\":\"{{contrasena_admin}}\"}"
             }
           },
           "event": [
@@ -90,6 +114,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('El rol viene de la tabla rol', () => pm.expect(pm.response.json().rol).to.eql('ADMINISTRADOR'));",
                   "pm.collectionVariables.set('token_admin', pm.response.json().token);"
                 ]
               }
@@ -109,7 +134,7 @@
             "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"usuario\":\"usuario\",\"contrasena\":\"{{contrasena_usuario}}\"}"
+              "raw": "{\"correo\":\"{{correo_usuario}}\",\"contrasena\":\"{{contrasena_usuario}}\"}"
             }
           },
           "event": [
@@ -138,7 +163,7 @@
             "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"usuario\":\"admin\",\"contrasena\":\"incorrecta\"}"
+              "raw": "{\"correo\":\"{{correo_admin}}\",\"contrasena\":\"incorrecta\"}"
             }
           },
           "event": [
@@ -217,7 +242,7 @@
           ]
         },
         {
-          "name": "Productos sin token",
+          "name": "Catálogo público sin token",
           "request": {
             "method": "GET",
             "header": [],
@@ -229,7 +254,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Devuelve la lista de productos', () => pm.expect(pm.response.json()).to.be.an('array'));"
                 ]
               }
             }
@@ -301,7 +327,7 @@
             "url": "{{clienteUrl}}/api/clientes",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Perez\",\n  \"correo\": \"ana.{{sello}}@example.com\",\n  \"telefono\": \"0991234567\"\n}"
+              "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Perez\",\n  \"correo\": \"ana.{{sello}}@example.com\",\n  \"telefono\": \"0991234567\",\n  \"contrasena\": \"Clave-{{sello}}\"\n}"
             }
           },
           "event": [
@@ -311,6 +337,8 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Queda con el rol CLIENTE', () => pm.expect(pm.response.json().rol.nombre).to.eql('CLIENTE'));",
+                  "pm.test('No devuelve la contraseña ni su hash', () => pm.expect(pm.response.text()).to.not.include('contrasena'));",
                   "pm.collectionVariables.set('cod_cliente', pm.response.json().codigo);"
                 ]
               }
@@ -415,7 +443,7 @@
             "url": "{{clienteUrl}}/api/clientes",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Perez\",\n  \"correo\": \"ana.{{sello}}@example.com\",\n  \"telefono\": \"0991234567\"\n}"
+              "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Perez\",\n  \"correo\": \"ana.{{sello}}@example.com\",\n  \"telefono\": \"0991234567\",\n  \"contrasena\": \"Clave-{{sello}}\"\n}"
             }
           },
           "event": [
@@ -480,6 +508,70 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"nombre\": \"Ana\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Contraseña corta",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clienteUrl}}/api/clientes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Perez\",\n  \"correo\": \"corta.{{sello}}@example.com\",\n  \"telefono\": \"0991234567\",\n  \"contrasena\": \"123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rol inexistente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{clienteUrl}}/api/clientes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Ana\",\n  \"apellido\": \"Perez\",\n  \"correo\": \"rol.{{sello}}@example.com\",\n  \"telefono\": \"0991234567\",\n  \"contrasena\": \"Clave-{{sello}}\",\n  \"id_rol\": 9\n}"
             }
           },
           "event": [
@@ -657,6 +749,180 @@
                 "exec": [
                   "pm.test('Responde 200', () => pm.response.to.have.status(200));",
                   "pm.test('Solo cambia el precio', () => { pm.expect(pm.response.json().precio).to.eql(15); pm.expect(pm.response.json().stock).to.eql(10); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar imagen al producto",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{productoUrl}}/api/productos/{{cod_producto}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imagen\": \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFElEQVR4nGP0n7yVARtgwio6aCUAQXsBp+CNw10AAAAASUVORK5CYII=\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('El servidor la guarda comprimida en WebP', () => pm.expect(pm.response.json().imagen).to.match(/^data:image\\/webp;base64,/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Quitar la imagen",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{productoUrl}}/api/productos/{{cod_producto}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"imagen\": null\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('El producto queda sin imagen', () => pm.expect(pm.response.json().imagen).to.eql(null));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Imagen SVG no permitida",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{productoUrl}}/api/productos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Con SVG\",\n  \"precio\": 1,\n  \"stock\": 1,\n  \"imagen\": \"data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 422', () => pm.response.to.have.status(422));",
+                  "pm.test('No repite lo que se envió', () => pm.expect(pm.response.text()).to.not.include('PHN2Zz48L3N2Zz4'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Archivo que no es imagen",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{productoUrl}}/api/productos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Texto renombrado\",\n  \"precio\": 1,\n  \"stock\": 1,\n  \"imagen\": \"data:image/png;base64,aG9sYSwgbm8gc295IHVuYSBpbWFnZW4=\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 422', () => pm.response.to.have.status(422));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Imagen de más de 2 MB",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{productoUrl}}/api/productos",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Muy pesada\",\n  \"precio\": 1,\n  \"stock\": 1,\n  \"imagen\": \"data:image/png;base64,{{imagen_grande}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Genera un texto de 2.2 MB solo para esta prueba",
+                  "pm.variables.set('imagen_grande', 'A'.repeat(2200000));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('El gateway la rechaza con 413', () => pm.response.to.have.status(413));",
+                  "pm.variables.unset('imagen_grande');"
                 ]
               }
             }
@@ -1462,11 +1728,480 @@
               }
             }
           ]
+        },
+        {
+          "name": "Login CLIENTE",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"correo\":\"ana.{{sello}}@example.com\",\"contrasena\":\"Clave-{{sello}}\"}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Tiene el rol CLIENTE', () => pm.expect(pm.response.json().rol).to.eql('CLIENTE'));",
+                  "pm.collectionVariables.set('token_cliente', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLIENTE consulta solo sus facturas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Todas son del cliente', () => { const lista = pm.response.json(); pm.expect(lista.length).to.be.above(0); lista.forEach((f) => pm.expect(f.cod_cliente).to.eql(Number(pm.collectionVariables.get('cod_cliente')))); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLIENTE no ve otras cuentas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{clienteUrl}}/api/clientes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLIENTE no registra facturas",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "6. Validación y sanitización",
+      "name": "6. Carrito de compras",
+      "item": [
+        {
+          "name": "Stock antes de comprar",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{productoUrl}}/api/productos/{{cod_producto}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('stock_antes', pm.response.json().stock);",
+                  "pm.collectionVariables.set('precio_producto', pm.response.json().precio);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Comprar sin iniciar sesión",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas/compras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productos\": [{ \"cod_producto\": {{cod_producto}}, \"cantidad\": 2 }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ADMINISTRADOR no compra desde el carrito",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas/compras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productos\": [{ \"cod_producto\": {{cod_producto}}, \"cantidad\": 2 }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLIENTE compra su carrito",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas/compras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productos\": [{ \"cod_producto\": {{cod_producto}}, \"cantidad\": 2 }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "const factura = pm.response.json();",
+                  "pm.test('El servidor genera el código WEB-', () => pm.expect(factura.codigo).to.match(/^WEB-\\d{8}-[0-9A-F]{6}$/));",
+                  "pm.test('La factura sale a nombre del cliente del token', () => pm.expect(factura.cod_cliente).to.eql(Number(pm.collectionVariables.get('cod_cliente'))));",
+                  "const precio = Number(pm.collectionVariables.get('precio_producto'));",
+                  "pm.test('El precio viene del servicio Producto', () => pm.expect(factura.detalles_facturas[0]).to.include({ cantidad: 2, precio, subtotal: precio * 2 }));",
+                  "pm.test('Calcula el IVA del 15 %', () => pm.expect(factura.total_a_pagar).to.eql(Math.round(factura.total * 115) / 100));",
+                  "pm.collectionVariables.set('cod_compra', factura.codigo);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El stock bajó con la compra",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{productoUrl}}/api/productos/{{cod_producto}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Descontó 2 unidades', () => pm.expect(pm.response.json().stock).to.eql(Number(pm.collectionVariables.get('stock_antes')) - 2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Compra sin stock suficiente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas/compras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productos\": [{ \"cod_producto\": {{cod_producto}}, \"cantidad\": {{cantidad_excesiva}} }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Una unidad más de las que quedan",
+                  "pm.variables.set('cantidad_excesiva', Number(pm.collectionVariables.get('stock_antes')) - 1);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Explica qué producto no alcanza', () => pm.expect(pm.response.json().message).to.include('No hay stock suficiente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El stock no cambia si la compra falla",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{productoUrl}}/api/productos/{{cod_producto}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sigue igual que después de la compra', () => pm.expect(pm.response.json().stock).to.eql(Number(pm.collectionVariables.get('stock_antes')) - 2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Intento de enviar el precio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas/compras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productos\": [{ \"cod_producto\": {{cod_producto}}, \"cantidad\": 1, \"precio\": 0.01 }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Carrito vacío",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas/compras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productos\": []\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Producto repetido en el carrito",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas/compras",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productos\": [\n    { \"cod_producto\": {{cod_producto}}, \"cantidad\": 1 },\n    { \"cod_producto\": {{cod_producto}}, \"cantidad\": 1 }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CLIENTE ve la factura de su compra",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas/{{cod_compra}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "El inventario interno no se publica",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_cliente}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{productoUrl}}/interno/stock/reponer",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productos\": [{ \"codigo\": {{cod_producto}}, \"cantidad\": 50 }]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('El gateway no lo encuentra (404)', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Validación y sanitización",
       "description": "",
       "item": [
         {
@@ -1624,7 +2359,7 @@
       ]
     },
     {
-      "name": "7. Limpieza (eliminar registros)",
+      "name": "8. Limpieza (eliminar registros)",
       "description": "",
       "item": [
         {
@@ -1662,6 +2397,30 @@
               }
             ],
             "url": "{{facturaUrl}}/api/facturas/U-{{sello}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Eliminar la compra del cliente",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token_admin}}"
+              }
+            ],
+            "url": "{{facturaUrl}}/api/facturas/{{cod_compra}}"
           },
           "event": [
             {
@@ -1726,7 +2485,7 @@
       ]
     },
     {
-      "name": "8. Gateway: CORS y encabezados",
+      "name": "9. Gateway: CORS y encabezados",
       "description": "",
       "item": [
         {
@@ -1825,37 +2584,9 @@
       ]
     },
     {
-      "name": "9. Límite de solicitudes",
+      "name": "10. Límite de solicitudes",
       "description": "El gateway permite 5 logins por minuto. Las carpetas 1 y 9 suman 6 intentos; espera un minuto antes de repetir la colección.",
       "item": [
-        {
-          "name": "Intento de login 4",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{baseUrl}}/api/auth/login",
-            "body": {
-              "mode": "raw",
-              "raw": "{\"usuario\":\"admin\",\"contrasena\":\"incorrecta\"}"
-            }
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test('Responde 401', () => pm.response.to.have.status(401));"
-                ]
-              }
-            }
-          ]
-        },
         {
           "name": "Intento de login 5",
           "request": {
@@ -1869,7 +2600,7 @@
             "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"usuario\":\"admin\",\"contrasena\":\"incorrecta\"}"
+              "raw": "{\"correo\":\"{{correo_admin}}\",\"contrasena\":\"incorrecta\"}"
             }
           },
           "event": [
@@ -1897,7 +2628,7 @@
             "url": "{{baseUrl}}/api/auth/login",
             "body": {
               "mode": "raw",
-              "raw": "{\"usuario\":\"admin\",\"contrasena\":\"incorrecta\"}"
+              "raw": "{\"correo\":\"{{correo_admin}}\",\"contrasena\":\"incorrecta\"}"
             }
           },
           "event": [

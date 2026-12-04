@@ -4,8 +4,8 @@
 registro() { docker compose exec -T api-gateway cat /app/logs/auditoria.log; }
 ANTES=$(registro | wc -l)
 
-ADMIN=$(token admin ADMINISTRADOR)
-USUARIO=$(token usuario USUARIO)
+ADMIN=$(token ADMINISTRADOR)
+USUARIO=$(token USUARIO)
 exigir "$ADMIN"
 exigir "$USUARIO"
 PRODUCTO='{"nombre":"Producto auditado","precio":20,"stock":3}'
@@ -17,10 +17,10 @@ probar "USUARIO intenta crear un producto" "$API/api/productos" -H "Authorizatio
 CODIGO=$(curl -s "$API/api/productos" -H "Authorization: Bearer $ADMIN" -H "$JSON" -d "$PRODUCTO" | sed -n 's/.*"codigo":\([0-9][0-9]*\).*/\1/p')
 echo "ADMINISTRADOR crea el producto $CODIGO"
 [ -n "$CODIGO" ] && probar "ADMINISTRADOR elimina el producto $CODIGO" -X DELETE "$API/api/productos/$CODIGO" -H "Authorization: Bearer $ADMIN"
-# El usuario trae un salto de línea para intentar crear un registro falso
-probar "Usuario con una línea falsa" "$API/api/auth/login" -H "$JSON" -d '{"usuario":"x\nevento=LOGIN_EXITOSO","contrasena":"incorrecta"}'
+# El correo trae un salto de línea para intentar crear un registro falso
+probar "Correo con una línea falsa" "$API/api/auth/login" -H "$JSON" -d '{"correo":"x\nevento=LOGIN_EXITOSO","contrasena":"incorrecta"}'
 for i in 1 2 3; do
-  probar "Contraseña incorrecta $i" "$API/api/auth/login" -H "$JSON" -d '{"usuario":"admin","contrasena":"incorrecta"}'
+  probar "Contraseña incorrecta $i" "$API/api/auth/login" -H "$JSON" -d "{\"correo\":\"$(correo ADMINISTRADOR)\",\"contrasena\":\"incorrecta\"}"
 done
 
 NUEVOS=$(registro | tail -n +$((ANTES + 1)))

@@ -8,12 +8,14 @@ CA=secrets/tls_ca.pem
 curl() { command curl --cacert "$CA" "$@"; }
 JSON='Content-Type: application/json'
 
-# Lee la contraseña del archivo que Git no guarda. Nunca se muestra en pantalla
-contrasena() { sed -n "s/^$1 .*contraseña: //p" secrets/credenciales_demo.txt; }
+# Lee el correo y la contraseña de la primera cuenta con ese rol en el archivo que Git no guarda.
+# La contraseña nunca se muestra en pantalla
+correo() { sed -n "s/^$1 .*correo: \([^ |]*\).*/\1/p" secrets/credenciales_demo.txt | head -n 1; }
+contrasena() { sed -n "s/^$1 .*contraseña: //p" secrets/credenciales_demo.txt | head -n 1; }
 
-# Inicia sesión y devuelve el token. Uso: token admin ADMINISTRADOR
+# Inicia sesión y devuelve el token. Uso: token ADMINISTRADOR (o USUARIO, o CLIENTE)
 token() {
-  printf '{"usuario":"%s","contrasena":"%s"}' "$1" "$(contrasena "$2")" |
+  printf '{"correo":"%s","contrasena":"%s"}' "$(correo "$1")" "$(contrasena "$1")" |
     curl -s "$API/api/auth/login" -H "$JSON" -d @- |
     python3 -c 'import sys, json; print(json.load(sys.stdin).get("token", ""))' 2>/dev/null
 }
