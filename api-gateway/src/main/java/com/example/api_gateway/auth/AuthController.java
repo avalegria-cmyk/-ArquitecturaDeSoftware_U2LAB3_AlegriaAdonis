@@ -1,7 +1,10 @@
 package com.example.api_gateway.auth;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,15 +19,15 @@ import org.springframework.web.server.ServerWebExchange;
 import com.example.api_gateway.security.AuditoriaFilter;
 
 import reactor.core.publisher.Mono;
-import reactor.core.scheduler.Schedulers;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    public record LoginRequest(String usuario, String contrasena) {
+    public record LoginRequest(String correo, String contrasena) {
     }
 
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
     private final AuthService authService;
 
     public AuthController(AuthService authService) {
@@ -34,26 +37,30 @@ public class AuthController {
     @PostMapping("/login")
     public Mono<ResponseEntity<Map<String, Object>>> login(@RequestBody LoginRequest datos,
             ServerWebExchange exchange) {
-        // La auditoría solo recibe el nombre de usuario, nunca la contraseña
-        if (datos.usuario() != null) {
-            exchange.getAttributes().put(AuditoriaFilter.USUARIO, datos.usuario());
+        // La auditoría solo recibe el correo, nunca la contraseña
+        if (datos.correo() != null) {
+            exchange.getAttributes().put(AuditoriaFilter.USUARIO, datos.correo());
         }
         // BCrypt solo usa 72 bytes, por eso se limita el tamaño de la contraseña
-        if (datos.usuario() == null || datos.contrasena() == null
-                || datos.usuario().isBlank() || datos.contrasena().isBlank()
-                || datos.usuario().length() > 50 || datos.contrasena().length() > 72) {
-            return Mono.just(respuesta(HttpStatus.BAD_REQUEST, "Debes enviar un usuario y una contraseña válidos"));
+        if (datos.correo() == null || datos.contrasena() == null
+                || datos.correo().isBlank() || datos.contrasena().isBlank()
+                || datos.correo().length() > 120
+                || datos.contrasena().getBytes(StandardCharsets.UTF_8).length > 72) {
+            return Mono.just(respuesta(HttpStatus.BAD_REQUEST, "Debes enviar un correo y una contraseña válidos"));
         }
-        // BCrypt es lento a propósito, así que se ejecuta fuera del hilo principal
-        return Mono.fromCallable(() -> authService.login(datos.usuario().trim(), datos.contrasena()))
-            .subscribeOn(Schedulers.boundedElastic())
+        return authService.login(datos.correo().trim(), datos.contrasena())
             .map(resultado -> resultado.map(ResponseEntity::ok)
-                .orElseGet(() -> respuesta(HttpStatus.UNAUTHORIZED, "Usuario o contraseña incorrectos")));
+                .orElseGet(() -> respuesta(HttpStatus.UNAUTHORIZED, "Correo o contraseña incorrectos")))
+            .onErrorResume(error -> {
+                log.error("No se pudo validar el inicio de sesión con el servicio Cliente: {}", error.getMessage());
+                return Mono.just(respuesta(HttpStatus.SERVICE_UNAVAILABLE, "El servicio no está disponible en este momento"));
+            });
     }
 
     @GetMapping("/perfil")
     public Map<String, Object> perfil(@AuthenticationPrincipal Jwt jwt) {
-        return Map.of("usuario", jwt.getSubject(), "rol", jwt.getClaimAsString("rol"));
+        return Map.of("usuario", jwt.getSubject(), "rol", jwt.getClaimAsString("rol"),
+            "codigo", jwt.getClaims().getOrDefault("codigo", 0));
     }
 
     private static ResponseEntity<Map<String, Object>> respuesta(HttpStatus status, String mensaje) {

@@ -63,6 +63,9 @@ services:
       DB_USER: postgres
       DB_PASSWORD: ${POSTGRES_PASSWORD}
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
+      # Hash BCrypt de las cuentas iniciales (admin y usuario) que se crean en la tabla cliente
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Ejecuta bun scripts/generar-secretos.ts}
+      USUARIO_PASSWORD_HASH: ${USUARIO_PASSWORD_HASH:?Ejecuta bun scripts/generar-secretos.ts}
     secrets:
       - jwt_public
     depends_on:
@@ -119,8 +122,6 @@ services:
       TLS_CERT_FILE: /run/secrets/tls_cert
       TLS_KEY_FILE: /run/secrets/tls_key
       JWT_PUBLIC_KEY_FILE: /run/secrets/jwt_public
-      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:?Ejecuta bun scripts/generar-secretos.ts}
-      USUARIO_PASSWORD_HASH: ${USUARIO_PASSWORD_HASH:?Ejecuta bun scripts/generar-secretos.ts}
       AUDIT_DIR: /app/logs
       CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-https://localhost:8080}
     secrets:

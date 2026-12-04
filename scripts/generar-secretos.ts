@@ -35,9 +35,10 @@ const { privateKey, publicKey } = generateKeyPairSync("rsa", {
 // 644: los contenedores sin root necesitan leerlas. La carpeta (700) las protege en el equipo
 writeFileSync(ruta("secrets/jwt_private.pem"), privateKey, { mode: 0o644 });
 writeFileSync(ruta("secrets/jwt_public.pem"), publicKey, { mode: 0o644 });
+// Las cuentas se guardan en la tabla cliente; este archivo solo te recuerda las contraseñas de prueba
 guardar("secrets/credenciales_demo.txt", [
-  `ADMINISTRADOR -> usuario: admin | contraseña: ${admin}`,
-  `USUARIO       -> usuario: usuario | contraseña: ${usuario}`,
+  `ADMINISTRADOR -> correo: admin@facturacion.local | contraseña: ${admin}`,
+  `USUARIO       -> correo: usuario@facturacion.local | contraseña: ${usuario}`,
 ]);
 
 // 2. .env principal (Docker Compose). Las comillas evitan que se interprete el $ del hash
@@ -51,9 +52,12 @@ guardar(".env", [
 
 // 3. .env de cada proyecto (ejecución local, sin Docker)
 const publica = "JWT_PUBLIC_KEY_FILE=../secrets/jwt_public.pem";
+// Comillas simples: Bun no intenta reemplazar los $ del hash como si fueran variables
 guardar("servicio-cliente/.env", [
   "PORT=3001", "DB_HOST=localhost", "DB_PORT=5433", "DB_NAME=cliente",
   "DB_USER=postgres", `DB_PASSWORD=${postgres}`, publica,
+  `ADMIN_PASSWORD_HASH='${hashAdmin}'`,
+  `USUARIO_PASSWORD_HASH='${hashUsuario}'`,
 ]);
 guardar("servicio-producto/.env", ["DATABASE_URL=sqlite:///./data/db_producto.db", publica]);
 guardar("servicio-factura/.env", [
@@ -64,8 +68,6 @@ guardar("servicio-factura/.env", [
   publica,
 ]);
 guardar("api-gateway/.env", [
-  `ADMIN_PASSWORD_HASH=${hashAdmin}`,
-  `USUARIO_PASSWORD_HASH=${hashUsuario}`,
   "JWT_PRIVATE_KEY_FILE=../secrets/jwt_private.pem",
   publica,
 ]);

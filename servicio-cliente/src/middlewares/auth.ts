@@ -3,7 +3,16 @@ import type { FastifyRequest } from "fastify";
 import { importSPKI, jwtVerify } from "jose";
 import { ErrorHttp } from "../errores";
 
-const ROLES = ["ADMINISTRADOR", "USUARIO"];
+const ROLES = ["ADMINISTRADOR", "CLIENTE", "USUARIO"];
+
+// Datos de quien hizo la solicitud, tomados del token
+export type Cuenta = { codigo?: number; rol: string };
+
+declare module "fastify" {
+  interface FastifyRequest {
+    cuenta?: Cuenta;
+  }
+}
 
 // El servicio solo tiene la clave pública: puede verificar tokens, pero no crearlos
 let clavePublica: Promise<CryptoKey> | undefined;
@@ -29,6 +38,7 @@ export const autorizar = async (req: FastifyRequest) => {
 
   const clave = await obtenerClave();
   let rol: unknown;
+  let codigo: unknown;
   try {
     const { payload } = await jwtVerify(token, clave, {
       algorithms: ["RS256"],
@@ -37,6 +47,7 @@ export const autorizar = async (req: FastifyRequest) => {
       requiredClaims: ["exp", "sub"],
     });
     rol = payload.rol;
+    codigo = payload.codigo;
   } catch {
     throw new ErrorHttp(401, "El token no es válido o ya expiró");
   }
@@ -44,8 +55,13 @@ export const autorizar = async (req: FastifyRequest) => {
   if (typeof rol !== "string" || !ROLES.includes(rol)) {
     throw new ErrorHttp(403, "Tu rol no está autorizado");
   }
+  // CLIENTE no ve la información de las demás cuentas
+  if (rol === "CLIENTE") {
+    throw new ErrorHttp(403, "No tienes permiso para consultar clientes");
+  }
   // USUARIO solo puede consultar clientes
   if (req.method !== "GET" && req.method !== "HEAD" && rol !== "ADMINISTRADOR") {
     throw new ErrorHttp(403, "No tienes permiso para realizar esta operación");
   }
+  req.cuenta = { rol, codigo: typeof codigo === "number" ? codigo : undefined };
 };

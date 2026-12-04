@@ -7,66 +7,79 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import com.example.api_gateway.security.JwtConfig;
+
+import reactor.core.publisher.Mono;
+import reactor.netty.http.client.HttpClient;
 
 @Service
 public class AuthService {
 
-    private record Cuenta(String hash, String rol) {
+    // Lo que responde el servicio Cliente cuando el correo y la contraseña coinciden
+    record Cuenta(Integer codigo, String correo, String nombre, String rol) {
     }
 
-    private final Map<String, Cuenta> cuentas;
-    private final PasswordEncoder encoder;
+    private final WebClient servicioCliente;
     private final JwtEncoder jwtEncoder;
     private final Duration duracion;
 
-    // Las contraseñas no están en el código: solo llega su hash BCrypt por variables de entorno
-    public AuthService(PasswordEncoder encoder, JwtEncoder jwtEncoder,
-            @Value("${app.users.admin-hash}") String hashAdmin,
-            @Value("${app.users.usuario-hash}") String hashUsuario,
+    // Las cuentas y sus contraseñas (hash BCrypt) están en la base del servicio Cliente.
+    // El gateway solo pregunta si los datos son correctos y, si lo son, firma el token
+    public AuthService(JwtEncoder jwtEncoder,
+            @Value("${app.cliente.url}") String urlCliente,
             @Value("${app.jwt.minutes}") long minutos) {
-        this.encoder = encoder;
         this.jwtEncoder = jwtEncoder;
         this.duracion = Duration.ofMinutes(minutos);
-        this.cuentas = Map.of(
-            "admin", new Cuenta(hashAdmin, "ADMINISTRADOR"),
-            "usuario", new Cuenta(hashUsuario, "USUARIO"));
+        this.servicioCliente = WebClient.builder()
+            .baseUrl(urlCliente)
+            .clientConnector(new ReactorClientHttpConnector(HttpClient.create().responseTimeout(Duration.ofSeconds(10))))
+            .build();
     }
 
-    public Optional<Map<String, Object>> login(String usuario, String contrasena) {
-        Cuenta cuenta = cuentas.get(usuario);
-        // Compara siempre un hash para que el tiempo no revele si el usuario existe
-        String hash = cuenta != null ? cuenta.hash() : cuentas.get("usuario").hash();
-        boolean coincide = encoder.matches(contrasena, hash);
-        if (cuenta == null || !coincide) {
-            return Optional.empty();
-        }
+    // Devuelve vacío si los datos no coinciden. Si el servicio Cliente está caído, el error sigue hacia el controlador
+    public Mono<Optional<Map<String, Object>>> login(String correo, String contrasena) {
+        return servicioCliente.post()
+            .uri("/interno/autenticar")
+            .bodyValue(Map.of("correo", correo, "contrasena", contrasena))
+            .retrieve()
+            .bodyToMono(Cuenta.class)
+            .map(cuenta -> Optional.of(crearToken(cuenta)))
+            .onErrorResume(WebClientResponseException.class, error -> error.getStatusCode().is4xxClientError()
+                ? Mono.just(Optional.empty())
+                : Mono.error(error));
+    }
 
+    private Map<String, Object> crearToken(Cuenta cuenta) {
         Instant ahora = Instant.now();
         JwtClaimsSet claims = JwtClaimsSet.builder()
             .issuer(JwtConfig.EMISOR)
             .audience(List.of(JwtConfig.AUDIENCIA))
-            .subject(usuario)
+            .subject(cuenta.correo())
             .issuedAt(ahora)
             .expiresAt(ahora.plus(duracion))
             .claim("rol", cuenta.rol())
+            .claim("codigo", cuenta.codigo()) // El servicio Factura lo usa para mostrarle al CLIENTE solo sus facturas
             .build();
         JwsHeader header = JwsHeader.with(SignatureAlgorithm.RS256).build();
         String token = jwtEncoder.encode(JwtEncoderParameters.from(header, claims)).getTokenValue();
 
-        return Optional.of(Map.of(
+        return Map.of(
             "token", token,
             "tipo", "Bearer",
             "expira_en", duracion.toSeconds(),
-            "usuario", usuario,
-            "rol", cuenta.rol()));
+            "usuario", cuenta.correo(),
+            "nombre", cuenta.nombre(),
+            "codigo", cuenta.codigo(),
+            "rol", cuenta.rol());
     }
 }

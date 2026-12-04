@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { actualizarSchema, clienteSchema, rutaSchema } from "../config/swagger";
+import { actualizarSchema, clienteSchema, loginSchema, rutaSchema } from "../config/swagger";
 import { autorizar } from "../middlewares/auth";
 import { validarCodigo } from "../validaciones";
 import {
@@ -8,6 +8,7 @@ import {
   crearCliente,
   actualizarCliente,
   eliminarCliente,
+  autenticar,
 } from "../controllers/cliente.controller";
 
 type Params = { Params: { codigo: string } };
@@ -28,10 +29,16 @@ export const clienteRouter = async (app: FastifyInstance) => {
   });
 
   app.patch<Params>("/clientes/:codigo", actualizarSchema, async (req) =>
-    actualizarCliente(validarCodigo(req.params.codigo), req.body)
+    actualizarCliente(validarCodigo(req.params.codigo), req.body, req.cuenta)
   );
 
   app.delete<Params>("/clientes/:codigo", rutaSchema, async (req) =>
-    eliminarCliente(validarCodigo(req.params.codigo))
+    eliminarCliente(validarCodigo(req.params.codigo), req.cuenta)
   );
+};
+
+// Ruta interna para el inicio de sesión. No empieza con /api/clientes,
+// así que el gateway no la publica: solo se llega a ella desde la red privada de Docker
+export const internoRouter = async (app: FastifyInstance) => {
+  app.post("/interno/autenticar", loginSchema, async (req) => autenticar(req.body));
 };

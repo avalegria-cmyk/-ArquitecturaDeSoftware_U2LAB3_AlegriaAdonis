@@ -2,7 +2,7 @@ import fastify, { type FastifyError } from "fastify";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
 import { swaggerConfig } from "./config/swagger";
-import { clienteRouter } from "./routes/cliente.routes";
+import { clienteRouter, internoRouter } from "./routes/cliente.routes";
 
 export const crearApp = (logger = false) => {
   // bodyLimit: rechaza cuerpos mayores a 16 KB
@@ -25,6 +25,7 @@ export const crearApp = (logger = false) => {
   app.register(swagger, swaggerConfig);
   app.register(swaggerUi, { routePrefix: "/docs" });
   app.register(clienteRouter, { prefix: "/api" });
+  app.register(internoRouter);
 
   return app;
 };
