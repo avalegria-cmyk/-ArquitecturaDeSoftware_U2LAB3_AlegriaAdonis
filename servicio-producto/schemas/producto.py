@@ -3,6 +3,8 @@ from typing import Annotated
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
 
+from utils.imagenes import MAX_CARACTERES, procesar_imagen
+
 
 # Rechaza etiquetas HTML y caracteres de control
 def texto_seguro(valor: str) -> str:
@@ -15,6 +17,8 @@ Nombre = Annotated[str, Field(min_length=1, max_length=60), AfterValidator(texto
 Descripcion = Annotated[str, Field(max_length=150), AfterValidator(texto_seguro)]
 Precio = Annotated[float, Field(gt=0, le=1_000_000, allow_inf_nan=False, strict=True)]
 Stock = Annotated[int, Field(ge=0, le=1_000_000, strict=True)]
+# La imagen se valida y se comprime en el servidor antes de guardarla
+Imagen = Annotated[str, Field(max_length=MAX_CARACTERES), AfterValidator(procesar_imagen)]
 
 
 class ProductoCreate(BaseModel):
@@ -24,6 +28,7 @@ class ProductoCreate(BaseModel):
     descripcion: Descripcion = ""
     precio: Precio
     stock: Stock
+    imagen: Imagen | None = None
 
 
 class ProductoUpdate(BaseModel):
@@ -32,12 +37,14 @@ class ProductoUpdate(BaseModel):
     descripcion: Descripcion | None = None
     precio: Precio | None = None
     stock: Stock | None = None
+    # Enviar "imagen": null quita la imagen del producto
+    imagen: Imagen | None = None
 
     @model_validator(mode="after")
     def revisar_campos(self):
         if not self.model_fields_set:
             raise ValueError("Debes enviar al menos un campo para actualizar")
-        if any(getattr(self, campo) is None for campo in self.model_fields_set):
+        if any(getattr(self, campo) is None for campo in self.model_fields_set - {"imagen"}):
             raise ValueError("Los campos enviados no pueden ser nulos")
         return self
 
@@ -49,3 +56,4 @@ class ProductoResponse(BaseModel):
     descripcion: str
     precio: float
     stock: int
+    imagen: str | None = None

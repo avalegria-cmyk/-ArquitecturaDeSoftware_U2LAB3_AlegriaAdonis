@@ -9,3 +9,5 @@ __pycache__
 data
 *.log
 .DS_Store
+tests
+.pytest_cache

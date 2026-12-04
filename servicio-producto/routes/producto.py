@@ -8,7 +8,7 @@ from config.seguridad import autorizar
 from controllers import producto_controller
 from schemas.producto import ProductoCreate, ProductoResponse, ProductoUpdate
 
-# dependencies protege todas las rutas de productos
+# dependencies revisa el token; las consultas (GET) son públicas
 router = APIRouter(
     prefix="/productos",
     tags=["productos"],
