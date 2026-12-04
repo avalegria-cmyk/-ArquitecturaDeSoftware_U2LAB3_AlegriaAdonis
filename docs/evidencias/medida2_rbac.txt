@@ -1,4 +1,8 @@
 $ bash scripts/pruebas/rbac.sh
+> Catálogo sin iniciar sesión (público)
+
+[HTTP 200]
+
 > USUARIO consulta productos
 
 [HTTP 200]
@@ -11,8 +15,25 @@ $ bash scripts/pruebas/rbac.sh
 {"status":403,"error":"No tienes permiso para realizar esta operación"}
 [HTTP 403]
 
+> CLIENTE intenta ver las demás cuentas
+{"status":403,"error":"No tienes permiso para realizar esta operación"}
+[HTTP 403]
+
+> CLIENTE intenta registrar una factura
+{"status":403,"error":"No tienes permiso para realizar esta operación"}
+[HTTP 403]
+
+> ADMINISTRADOR intenta comprar desde el carrito (solo CLIENTE)
+{"status":403,"error":"No tienes permiso para realizar esta operación"}
+[HTTP 403]
+
+> CLIENTE consulta sus facturas (código, cod_cliente)
+[('F001', 1), ('F002', 1), ('F003', 1), ('WEB-20261204-E2C55A', 1)]
+> ADMINISTRADOR consulta todas las facturas (código, cod_cliente)
+[('F001', 1), ('F002', 1), ('F003', 1), ('F004', 25), ('WEB-20261204-E2C55A', 1)]
+
 > ADMINISTRADOR crea un producto
-{"codigo":5,"nombre":"Producto de prueba","descripcion":"","precio":20.0,"stock":3}
+{"codigo":6,"nombre":"Producto de prueba","descripcion":"","precio":20.0,"stock":3,"imagen":null}
 [HTTP 201]
 
 > ADMINISTRADOR elimina ese producto

@@ -1,25 +1,21 @@
 $ docker compose stop servicio-cliente
 [+] stop 1/1
  ✔ Container microservices_alegria_tapia-servicio-cliente-1 Stopped                                          3.1s
-$ curl -s --cacert secrets/tls_ca.pem -w '\n[HTTP
- %{http_code}]\n' https://localhost:3000/api/facturas -H "Authorization: Bearer $TOKEN" -H 'Content-Type: applica
-tion/json' -d '{"codigo":"F003","fecha":"2026-12-01","cod_cliente":1,"detalles_facturas":[{"cod_producto":1,"cant
-idad":1}]}'
+$ printf '{"correo":"admin@facturacion.local","contrasena":"%s"}' "$ADMIN" | curl -s --cacert secrets/tls_ca.pem -w '\n[HTTP %{http_code}]\n' https://localhost:3000/api/auth/login -H 'Content-Type: application/json' -d @-
+{"error":"El servicio no está disponible en este momento","status":503}
+[HTTP 503]
+$ curl -s --cacert secrets/tls_ca.pem -w '\n[HTTP %{http_code}]\n' https://localhost:3000/api/facturas -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"codigo":"F005","fecha":"2026-12-04","cod_cliente":3,"detalles_facturas":[{"cod_producto":2,"cantidad":1}]}'
 {"message":"Servicio de clientes no disponible","error":"Service Unavailable","statusCode":503}
 [HTTP 503]
 $ docker compose logs --no-log-prefix --no-color
 --tail 1 servicio-factura
-[Nest] 19  - 12/02/2026, 12:04:26 AM   ERROR [ConsultarServicio] No se pudo consultar cliente: TimeoutError: The
+[Nest] 19  - 12/04/2026, 10:30:05 PM   ERROR [ConsultarServicio] No se pudo consultar cliente: TimeoutError: The
 operation was aborted due to timeout
-$ docker compose up -d --build servicio-cliente 2
->&1 | tail -n 1
+$ docker compose up -d servicio-cliente 2>&1 | tail -n 1
  Container microservices_alegria_tapia-servicio-cliente-1 Started
-$ sleep 5
-$ curl -s --cacert secrets/tls_ca.pem -w '\n[HTTP
- %{http_code}]\n' https://localhost:3000/api/facturas -H "Authorization: Bearer $TOKEN" -H 'Content-Type: applica
-tion/json' -d '{"codigo":"F003","fecha":"2026-12-01","cod_cliente":1,"detalles_facturas":[{"cod_producto":1,"cant
-idad":1}]}'
-{"id":"6b0f6095a9a6ba2b361ddeb4","codigo":"F003","fecha":"2026-12-01T00:00:00.000Z","cod_cliente":1,"detalles_fac
-turas":[{"codigo":1,"cod_producto":1,"cantidad":1,"precio":12.5,"subtotal":12.5}],"total":12.5,"descuento":0,"iva
-":1.88,"total_a_pagar":14.38}
+$ sleep 6
+$ curl -s --cacert secrets/tls_ca.pem -w '\n[HTTP %{http_code}]\n' https://localhost:3000/api/facturas -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"codigo":"F005","fecha":"2026-12-04","cod_cliente":3,"detalles_facturas":[{"cod_producto":2,"cantidad":1}]}'
+{"id":"6b133ef82ac7630d47626f71","codigo":"F005","fecha":"2026-12-04T00:00:00.000Z","cod_cliente":3,"detalles_fac
+turas":[{"codigo":1,"cod_producto":2,"cantidad":1,"precio":45.5,"subtotal":45.5}],"total":45.5,"descuento":0,"iva
+":6.83,"total_a_pagar":52.33}
 [HTTP 201]

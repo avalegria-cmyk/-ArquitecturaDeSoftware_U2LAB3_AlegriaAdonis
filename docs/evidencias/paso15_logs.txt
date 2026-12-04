@@ -1,14 +1,13 @@
-$ docker compose logs --no-log-prefix --tail 3 se
-rvicio-producto
-INFO:     Waiting for application startup.
+$ docker compose logs --no-log-prefix servicio-cliente | grep listening | tail -n 1
+{"level":30,"time":1796423513935,"pid":1,"hostname":"6ffc6845b193","msg":"Server listening at http://192.168.16.5
+:3001"}
+$ docker compose logs --no-log-prefix servicio-producto | grep -E 'startup complete|Uvicorn running'
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://0.0.0.0:3002 (Press CTRL+C to quit)
-$ docker compose logs --no-log-prefix --no-color
---tail 1 servicio-factura
-[Nest] 19  - 12/02/2026, 12:01:43 AM     LOG [NestApplication] Nest application successfully started +3ms
-$ docker compose logs --no-log-prefix --tail 2 ap
-i-gateway
-2026-12-02T00:02:06.788Z  WARN 1 --- [api-gateway] [ctor-http-nio-3] AUDITORIA                                : e
-vento=ACCESO_SIN_AUTENTICAR usuario=- rol=- ip=192.168.65.1 metodo=GET ruta=/api/productos estado=401
-2026-12-02T00:02:08.699Z  WARN 1 --- [api-gateway] [ctor-http-nio-4] AUDITORIA                                : e
-vento=ACCESO_SIN_AUTENTICAR usuario=- rol=- ip=192.168.65.1 metodo=GET ruta=/api/facturas estado=401
+$ docker compose logs --no-log-prefix servicio-factura | grep 'successfully started'
+[Nest] 20  - 12/04/2026, 10:31:55 PM     LOG [NestApplication] Nest application successfully started +5ms
+$ docker compose logs --no-log-prefix api-gateway | grep -E 'Netty started|Started Api'
+2026-12-04T22:31:56.202Z  INFO 1 --- [api-gateway] [           main] o.s.boot.reactor.netty.NettyWebServer    : N
+etty started on port 3000 (https)
+2026-12-04T22:31:56.235Z  INFO 1 --- [api-gateway] [           main] c.e.api_gateway.ApiGatewayApplication    : S
+tarted ApiGatewayApplication in 1.495 seconds (process running for 1.846)

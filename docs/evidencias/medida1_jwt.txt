@@ -8,15 +8,15 @@ $ bash scripts/pruebas/jwt.sh
 [HTTP 401]
 
 > Perfil con un token válido
-{"rol":"ADMINISTRADOR","usuario":"admin"}
+{"usuario":"admin@facturacion.local","rol":"ADMINISTRADOR","codigo":27}
 [HTTP 200]
 
 > Encabezado y contenido del token (sin la firma)
 {"alg": "RS256"}
-{"sub": "admin", "aud": "microservicios", "iss": "api-gateway", "exp": 1796171810, "iat": 1796170010, "rol": "ADM
-INISTRADOR"}
+{"sub": "admin@facturacion.local", "aud": "microservicios", "codigo": 27, "iss": "api-gateway", "exp": 1796424867
+, "iat": 1796423067, "rol": "ADMINISTRADOR"}
 
-> Solicitudes internas sin token (no pasan por el gateway)
+> Solicitudes internas sin token (no pasan por el gateway). Producto responde 200 porque el catálogo es público
 http://servicio-cliente:3001/api/clientes -> 401
-http://servicio-producto:3002/api/productos -> 401
+http://servicio-producto:3002/api/productos 200
 http://servicio-factura:3003/api/facturas -> 401

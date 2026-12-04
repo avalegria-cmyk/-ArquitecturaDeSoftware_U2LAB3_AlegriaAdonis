@@ -3,14 +3,14 @@ válido'
 Archivo válido
 $ docker compose config --services
 servicio-producto
+mongodb
 postgres
 servicio-cliente
-mongodb
 servicio-factura
 api-gateway
 frontend
 $ docker compose config --volumes
+auditoria_data
 postgres_data
 mongodb_data
 producto_data
-auditoria_data

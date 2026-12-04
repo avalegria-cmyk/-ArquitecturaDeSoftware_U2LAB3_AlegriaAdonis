@@ -1,0 +1,56 @@
+$ newman run docs/postman/microservicios.postman_collection.json --ssl-extra-ca-certs secrets/tls_ca.pem --env-var contrasena_admin=$ADMIN --env-var contrasena_usuario=$USUARIO --disable-unicode --color off > docs/evidencias/newman_docker.txt
+$ sed -n '/^Folder 6/,/^Folder 7/p' docs/evidencias/newman_docker.txt | sed '$d'
+Folder 6. Carrito de compras
+Sub-folder Stock antes de comprar
+  GET https://localhost:3000/api/productos/6 [200 OK, 563B, 11ms]
+  Pass  Responde 200
+
+Sub-folder Comprar sin iniciar sesión
+  POST https://localhost:3000/api/facturas/compras [401 Unauthorized, 510B, 7ms]
+  Pass  Responde 401
+
+Sub-folder ADMINISTRADOR no compra desde el carrito
+  POST https://localhost:3000/api/facturas/compras [403 Forbidden, 508B, 7ms]
+  Pass  Responde 403
+
+Sub-folder CLIENTE compra su carrito
+  POST https://localhost:3000/api/facturas/compras [201 Created, 793B, 24ms]
+  Pass  Responde 201
+  Pass  El servidor genera el código WEB-
+  Pass  La factura sale a nombre del cliente del token
+  Pass  El precio viene del servicio Producto
+  Pass  Calcula el IVA del 15 %
+
+Sub-folder El stock bajó con la compra
+  GET https://localhost:3000/api/productos/6 [200 OK, 562B, 10ms]
+  Pass  Descontó 2 unidades
+
+Sub-folder Compra sin stock suficiente
+  POST https://localhost:3000/api/facturas/compras [409 Conflict, 621B, 13ms]
+  Pass  Responde 409
+  Pass  Explica qué producto no alcanza
+
+Sub-folder El stock no cambia si la compra falla
+  GET https://localhost:3000/api/productos/6 [200 OK, 562B, 8ms]
+  Pass  Sigue igual que después de la compra
+
+Sub-folder Intento de enviar el precio
+  POST https://localhost:3000/api/facturas/compras [400 Bad Request, 631B, 10ms]
+  Pass  Responde 400
+
+Sub-folder Carrito vacío
+  POST https://localhost:3000/api/facturas/compras [400 Bad Request, 610B, 10ms]
+  Pass  Responde 400
+
+Sub-folder Producto repetido en el carrito
+  POST https://localhost:3000/api/facturas/compras [400 Bad Request, 628B, 10ms]
+  Pass  Responde 400
+
+Sub-folder CLIENTE ve la factura de su compra
+  GET https://localhost:3000/api/facturas/WEB-20261204-0CEC7A [200 OK, 788B, 10ms]
+  Pass  Responde 200
+
+Sub-folder El inventario interno no se publica
+  POST https://localhost:3000/interno/stock/reponer [404 Not Found, 604B, 11ms]
+  Pass  El gateway no lo encuentra (404)
+

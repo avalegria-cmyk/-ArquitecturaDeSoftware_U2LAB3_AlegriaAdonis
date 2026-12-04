@@ -1,23 +1,30 @@
-$ docker compose exec -T postgres psql -U postgre
-s -d cliente -c 'SELECT codigo, nombre, apellido, correo FROM cliente;'
- codigo | nombre |  apellido   |         correo
---------+--------+-------------+-------------------------
-      1 | Ana    | Pérez       | ana.perez@example.com
-      3 | Luis   | Torres Vega | luis.torres@example.com
-(2 rows)
+$ docker compose exec -T postgres psql -U postgres -d cliente -c 'SELECT * FROM rol ORDER BY id;' -c "SELECT c.codigo, c.nombre, c.correo, r.nombre AS rol, left(c.contrasena_hash, 7) || '...' AS hash FROM cliente c JOIN rol r ON r.id = c.id_rol ORDER BY c.codigo;"
+ id |    nombre
+----+---------------
+  1 | ADMINISTRADOR
+  2 | CLIENTE
+  3 | USUARIO
+(3 rows)
 
-$ docker compose exec -T servicio-producto python
- -c "import sqlite3; [print(f) for f in sqlite3.connect('data/db_producto.db').execute('SELECT codigo, nombre, pr
-ecio, stock FROM productos')]"
-(1, 'Mouse', 12.5, 20)
-(2, 'Teclado', 45.5, 8)
-(3, 'Monitor', 145.0, 5)
-(4, 'Parlante', 20.0, 3)
-$ docker compose exec -T mongodb sh -c 'mongosh -
--quiet -u root -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin factura --eval "db.facturas.find({
-}, {_id: 0, codigo: 1, total: 1, iva: 1, total_a_pagar: 1}).toArray()"'
-[
-  { codigo: 'F001', total: 261, iva: 38.33, total_a_pagar: 293.83 },
-  { codigo: 'F002', total: 12.5, iva: 1.88, total_a_pagar: 14.38 },
-  { codigo: 'F003', total: 12.5, iva: 1.88, total_a_pagar: 14.38 }
-]
+ codigo |    nombre     |          correo           |      rol      |    hash
+--------+---------------+---------------------------+---------------+------------
+      1 | Ana           | ana.perez@example.com     | CLIENTE       | $2b$10$...
+      3 | Luis          | luis.torres@example.com   | CLIENTE       | $2b$10$...
+     25 | Carla         | carla.rios@example.com    | CLIENTE       | $2b$10$...
+     27 | Administrador | admin@facturacion.local   | ADMINISTRADOR | $2b$10$...
+     28 | Usuario       | usuario@facturacion.local | USUARIO       | $2b$10$...
+(5 rows)
+
+$ docker compose exec -T servicio-producto python -c "import sqlite3; [print(f) for f in sqlite3.connect('data/db_producto.db').execute('SELECT codigo, nombre, precio, stock, substr(imagen, 1, 23), length(imagen) FROM productos')]"
+(1, 'Mouse', 12.5, 20, 'data:image/webp;base64,', 14747)
+(2, 'Teclado', 45.5, 8, 'data:image/webp;base64,', 95227)
+(3, 'Monitor', 145.0, 4, 'data:image/webp;base64,', 10071)
+(4, 'Parlante', 20.0, 3, 'data:image/webp;base64,', 54063)
+(5, 'Audífonos', 25.9, 9, 'data:image/webp;base64,', 42183)
+$ docker compose exec -T mongodb sh -c 'mongosh --quiet -u root -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin factura --eval "db.facturas.find().forEach(f => print(f.codigo, f.cod_cliente, f.total, f.iva, f.total_a_pagar))"'
+F001 1 261 38.33 293.83
+F002 1 12.5 1.88 14.38
+F003 1 12.5 1.88 14.38
+F004 25 261 38.33 293.83
+WEB-20261204-E2C55A 1 170.9 25.64 196.54
+F005 3 45.5 6.83 52.33

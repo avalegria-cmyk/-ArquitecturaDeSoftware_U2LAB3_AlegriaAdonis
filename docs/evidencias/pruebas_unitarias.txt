@@ -1,19 +1,40 @@
-$ (cd servicio-cliente && bun test 2>&1 | tail -n
- 5)
-
- 9 pass
+$ (cd servicio-cliente && bun test 2>&1 | tail -n 4)
+ 14 pass
  0 fail
- 35 expect() calls
-Ran 9 tests across 1 file. [894.00ms]
-$ (cd servicio-factura && npm test 2>&1 | grep -E
- 'Test Files|Tests ')
+ 64 expect() calls
+Ran 14 tests across 1 file. [822.00ms]
+$ (cd servicio-producto && venv/bin/python -m pytest -q 2>&1 | tail -n 1)
+23 passed in 0.25s
+$ (cd servicio-factura && npm test 2>&1 | grep -E 'Test Files|Tests ')
  Test Files  1 passed (1)
-      Tests  6 passed (6)
-$ (cd api-gateway && ./mvnw test 2>&1 | grep -E '
-Tests run:|BUILD')
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.037 s -- in com.example.api_gateway.secu
+      Tests  10 passed (10)
+$ (cd api-gateway && ./mvnw test 2>&1 | grep -E 'Tests run:|BUILD')
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.038 s -- in com.example.api_gateway.secu
 rity.AuditoriaFilterTests
-[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.456 s -- in com.example.api_gateway.ApiG
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.630 s -- in com.example.api_gateway.ApiG
 atewayApplicationTests
 [INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
 [INFO] BUILD SUCCESS
+$ (cd servicio-producto && venv/bin/python -m pytest -v tests/test_inventario.py 2>&1 | grep -E 'PASSED|passed' | sed -E 's/ +\[ *[0-9]+%\]//')
+tests/test_inventario.py::test_descuenta_y_devuelve_el_precio_actual PASSED
+tests/test_inventario.py::test_si_un_producto_no_alcanza_no_se_descuenta_nada PASSED
+tests/test_inventario.py::test_producto_inexistente PASSED
+tests/test_inventario.py::test_reponer_devuelve_las_unidades PASSED
+tests/test_inventario.py::test_rechaza_movimientos_invalidos[productos0] PASSED
+tests/test_inventario.py::test_rechaza_movimientos_invalidos[productos1] PASSED
+tests/test_inventario.py::test_rechaza_movimientos_invalidos[productos2] PASSED
+tests/test_inventario.py::test_rechaza_movimientos_invalidos[productos3] PASSED
+tests/test_inventario.py::test_rechaza_movimientos_invalidos[productos4] PASSED
+============================== 9 passed in 0.17s ===============================
+$ (cd servicio-factura && npx vitest run --reporter=verbose 2>&1 | grep -E '✓|Tests ' | sed 's#src/factura/factura.service.spec.ts > ##')
+ ✓ FacturaService > calcula los totales y reenvía el token 2ms
+ ✓ FacturaService > muestra al CLIENTE solo sus facturas 1ms
+ ✓ FacturaService > no crea la factura si el código se repite o el producto no existe 0ms
+ ✓ FacturaService > recalcula los totales al agregar y eliminar detalles 0ms
+ ✓ FacturaService > el CLIENTE compra a su nombre con los precios de Producto 1ms
+ ✓ FacturaService > devuelve el stock si la factura no se pudo guardar 0ms
+ ✓ FacturaService > no crea la factura si falta stock o el carrito repite un producto 0ms
+ ✓ FacturaService > redondea bien los centavos 0ms
+ ✓ FacturaService > rechaza un descuento mayor al total 0ms
+ ✓ FacturaService > traduce los errores de los otros servicios 1ms
+      Tests  10 passed (10)
