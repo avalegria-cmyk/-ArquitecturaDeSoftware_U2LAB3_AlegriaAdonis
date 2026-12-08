@@ -13,12 +13,35 @@ def texto_seguro(valor: str) -> str:
     return valor
 
 
-Nombre = Annotated[str, Field(min_length=1, max_length=60), AfterValidator(texto_seguro)]
-Descripcion = Annotated[str, Field(max_length=150), AfterValidator(texto_seguro)]
-Precio = Annotated[float, Field(gt=0, le=1_000_000, allow_inf_nan=False, strict=True)]
-Stock = Annotated[int, Field(ge=0, le=1_000_000, strict=True)]
+# description y examples solo aparecen en la documentación; las reglas son los demás argumentos
+Nombre = Annotated[
+    str,
+    Field(min_length=1, max_length=60, description="Nombre visible en la tienda", examples=["Mouse"]),
+    AfterValidator(texto_seguro),
+]
+Descripcion = Annotated[
+    str,
+    Field(max_length=150, description="Texto corto del producto", examples=["Mouse inalámbrico"]),
+    AfterValidator(texto_seguro),
+]
+Precio = Annotated[
+    float,
+    Field(gt=0, le=1_000_000, allow_inf_nan=False, strict=True, description="Precio en dólares, sin IVA", examples=[12.5]),
+]
+Stock = Annotated[
+    int,
+    Field(ge=0, le=1_000_000, strict=True, description="Unidades disponibles", examples=[20]),
+]
 # La imagen se valida y se comprime en el servidor antes de guardarla
-Imagen = Annotated[str, Field(max_length=MAX_CARACTERES), AfterValidator(procesar_imagen)]
+Imagen = Annotated[
+    str,
+    Field(
+        max_length=MAX_CARACTERES,
+        description="Foto como data URL (PNG, JPEG o WebP, hasta 1 MB). Se guarda en WebP de 800 px",
+        examples=["data:image/webp;base64,UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA="],
+    ),
+    AfterValidator(procesar_imagen),
+]
 
 
 class ProductoCreate(BaseModel):
@@ -51,9 +74,18 @@ class ProductoUpdate(BaseModel):
 
 class ProductoResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
-    codigo: int
-    nombre: str
-    descripcion: str
-    precio: float
-    stock: int
-    imagen: str | None = None
+    codigo: int = Field(examples=[1])
+    nombre: str = Field(examples=["Mouse"])
+    descripcion: str = Field(examples=["Mouse inalámbrico"])
+    precio: float = Field(examples=[12.5])
+    stock: int = Field(examples=[20])
+    imagen: str | None = Field(default=None, description="Foto en WebP como data URL, o null")
+
+
+# Forma de los errores que responde el servicio: {"detail": "mensaje"}
+class Error(BaseModel):
+    detail: str = Field(examples=["Producto no encontrado"])
+
+
+class Mensaje(BaseModel):
+    mensaje: str = Field(examples=["Producto eliminado correctamente"])
