@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.reactive.EnableWebFluxSecurity;
@@ -19,6 +20,7 @@ import org.springframework.security.web.server.authorization.ServerAccessDeniedH
 import org.springframework.security.web.server.context.NoOpServerSecurityContextRepository;
 import org.springframework.security.web.server.header.ReferrerPolicyServerHttpHeadersWriter.ReferrerPolicy;
 import org.springframework.security.web.server.header.XFrameOptionsServerHttpHeadersWriter.Mode;
+import org.springframework.security.web.server.util.matcher.ServerWebExchangeMatchers;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
@@ -30,7 +32,38 @@ public class SecurityConfig {
     private static final String USUARIO = "USUARIO";
     private static final String CLIENTE = "CLIENTE";
 
+    // Documentación: Swagger UI y las especificaciones OpenAPI son públicas y de solo lectura (GET).
+    // Va en una cadena aparte porque Swagger UI necesita cargar sus scripts, estilos e íconos,
+    // y la CSP de la API (default-src 'none') los bloquearía. Las pruebas que se hacen desde
+    // Swagger UI llaman a /api/**, así que pasan por la cadena de abajo con su JWT y su rol
     @Bean
+    @Order(1)
+    SecurityWebFilterChain documentacion(ServerHttpSecurity http,
+            @Value("${app.rate-limit.general}") int limiteGeneral,
+            @Value("${app.rate-limit.login}") int limiteLogin) {
+        return http
+            .securityMatcher(ServerWebExchangeMatchers.pathMatchers(HttpMethod.GET,
+                "/swagger-ui.html", "/swagger-ui/**", "/webjars/swagger-ui/**", "/v3/api-docs/**", "/docs/**"))
+            .csrf(ServerHttpSecurity.CsrfSpec::disable)
+            .httpBasic(ServerHttpSecurity.HttpBasicSpec::disable)
+            .formLogin(ServerHttpSecurity.FormLoginSpec::disable)
+            .logout(ServerHttpSecurity.LogoutSpec::disable)
+            .securityContextRepository(NoOpServerSecurityContextRepository.getInstance())
+            .headers(h -> h
+                .hsts(ServerHttpSecurity.HeaderSpec.HstsSpec::disable)
+                .frameOptions(f -> f.mode(Mode.DENY))
+                .referrerPolicy(r -> r.policy(ReferrerPolicy.NO_REFERRER))
+                // Solo recursos del mismo gateway; los íconos de Swagger UI vienen como data:
+                .contentSecurityPolicy(c -> c.policyDirectives(
+                    "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'")))
+            .addFilterAt(new AuditoriaFilter(), SecurityWebFiltersOrder.FIRST)
+            .addFilterAfter(new RateLimitFilter(limiteGeneral, limiteLogin), SecurityWebFiltersOrder.CORS)
+            .authorizeExchange(auth -> auth.anyExchange().permitAll())
+            .build();
+    }
+
+    @Bean
+    @Order(2)
     SecurityWebFilterChain seguridad(ServerHttpSecurity http,
             UrlBasedCorsConfigurationSource cors,
             @Value("${app.rate-limit.general}") int limiteGeneral,
