@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Headers, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import {
     ApiBadRequestResponse,
     ApiBearerAuth,
@@ -13,23 +13,35 @@ import {
     ApiTags,
     ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { type Cuenta, CuentaActual, Roles } from '../auth/roles.decorator.js';
+import { type Cuenta, CuentaActual, Roles, TokenActual } from '../auth/roles.decorator.js';
 import { DetalleRespuesta, ErrorRespuesta, FacturaRespuesta, MensajeRespuesta } from './dto/factura-respuesta.dto.js';
 import { ActualizarDetalleDto, ActualizarFacturaDto, CompraDto, CrearDetalleDto, CrearFacturaDto } from './dto/factura.dto.js';
 import { FacturaService } from './factura.service.js';
 
-// Parámetros y respuestas que se repiten en varias rutas
+// Parámetros y respuestas que se repiten en varias rutas. Cada error lleva su propio ejemplo
 const CodigoFactura = () => ApiParam({ name: 'codigo', description: 'Código de la factura', example: 'F001' });
-const NoExiste = (detalle = 'La factura no existe') =>
-    ApiNotFoundResponse({ description: detalle, type: ErrorRespuesta });
+const ejemplo = (statusCode: number, error: string, message: string | string[]) => ({
+    type: ErrorRespuesta,
+    example: { statusCode, message, error },
+});
+const NoExiste = (detalle = 'La factura no existe', mensaje = 'Factura no encontrada') =>
+    ApiNotFoundResponse({ description: detalle, ...ejemplo(404, 'Not Found', mensaje) });
+const DatosInvalidos = (detalle: string, mensaje: string | string[]) =>
+    ApiBadRequestResponse({ description: detalle, ...ejemplo(400, 'Bad Request', mensaje) });
 const ServicioCaido = () =>
-    ApiServiceUnavailableResponse({ description: 'El servicio Cliente o Producto no responde', type: ErrorRespuesta });
+    ApiServiceUnavailableResponse({
+        description: 'El servicio Cliente o Producto no responde',
+        ...ejemplo(503, 'Service Unavailable', 'Servicio de productos no disponible'),
+    });
 
 // Las respuestas 401 y 403 puestas en la clase se aplican a todas las rutas
 @ApiTags('Facturas')
 @ApiBearerAuth()
-@ApiUnauthorizedResponse({ description: 'Falta el token o no es válido', type: ErrorRespuesta })
-@ApiForbiddenResponse({ description: 'El rol de la cuenta no permite esta operación', type: ErrorRespuesta })
+@ApiUnauthorizedResponse({ description: 'Falta el token o no es válido', ...ejemplo(401, 'Unauthorized', 'Debes iniciar sesión') })
+@ApiForbiddenResponse({
+    description: 'El rol de la cuenta no permite esta operación',
+    ...ejemplo(403, 'Forbidden', 'No tienes permiso para realizar esta operación'),
+})
 @Controller('facturas')
 @Roles('ADMINISTRADOR', 'USUARIO')
 export class FacturaController {
@@ -68,11 +80,11 @@ export class FacturaController {
             'se leen del servicio Producto; los totales y el IVA del 15 % los calcula el servidor. Roles: ADMINISTRADOR y USUARIO.',
     })
     @ApiCreatedResponse({ description: 'Factura registrada correctamente', type: FacturaRespuesta })
-    @ApiBadRequestResponse({ description: 'Datos con formato incorrecto o descuento mayor al total', type: ErrorRespuesta })
-    @NoExiste('El cliente o un producto no existe')
-    @ApiConflictResponse({ description: 'Ya existe una factura con ese código', type: ErrorRespuesta })
+    @DatosInvalidos('Datos con formato incorrecto o descuento mayor al total', 'El descuento no puede superar el total de la factura')
+    @NoExiste('El cliente o un producto no existe', 'Cliente no encontrado')
+    @ApiConflictResponse({ description: 'Ya existe una factura con ese código', ...ejemplo(409, 'Conflict', 'Código ya existente') })
     @ServicioCaido()
-    crear(@Body() data: CrearFacturaDto, @Headers('authorization') auth: string) {
+    crear(@Body() data: CrearFacturaDto, @TokenActual() auth: string) {
         return this.facturaService.crear(data, auth);
     }
 
@@ -86,11 +98,14 @@ export class FacturaController {
             'Si la factura no se puede guardar, el stock se devuelve. Rol: CLIENTE.',
     })
     @ApiCreatedResponse({ description: 'Compra registrada; la factura tiene un código WEB-AAAAMMDD-XXXXXX', type: FacturaRespuesta })
-    @ApiBadRequestResponse({ description: 'Carrito vacío, con datos inválidos o con un producto repetido', type: ErrorRespuesta })
-    @NoExiste('Un producto del carrito no existe')
-    @ApiConflictResponse({ description: 'No hay stock suficiente; no se descuenta nada', type: ErrorRespuesta })
+    @DatosInvalidos('Carrito vacío, con datos inválidos o con un producto repetido', 'Un producto aparece dos veces en el carrito')
+    @NoExiste('Un producto del carrito no existe', 'Producto no encontrado')
+    @ApiConflictResponse({
+        description: 'No hay stock suficiente; no se descuenta nada',
+        ...ejemplo(409, 'Conflict', 'No hay stock suficiente de Mouse: quedan 3'),
+    })
     @ServicioCaido()
-    comprar(@Body() data: CompraDto, @CuentaActual() cuenta: Cuenta, @Headers('authorization') auth: string) {
+    comprar(@Body() data: CompraDto, @CuentaActual() cuenta: Cuenta, @TokenActual() auth: string) {
         return this.facturaService.comprar(data, cuenta, auth);
     }
 
@@ -102,10 +117,10 @@ export class FacturaController {
     })
     @CodigoFactura()
     @ApiOkResponse({ description: 'Factura actualizada', type: FacturaRespuesta })
-    @ApiBadRequestResponse({ description: 'Cuerpo vacío, datos inválidos o descuento mayor al total', type: ErrorRespuesta })
+    @DatosInvalidos('Cuerpo vacío, datos inválidos o descuento mayor al total', 'Debes enviar al menos un campo para actualizar')
     @NoExiste('La factura o el cliente no existe')
     @ServicioCaido()
-    actualizar(@Param('codigo') codigo: string, @Body() data: ActualizarFacturaDto, @Headers('authorization') auth: string) {
+    actualizar(@Param('codigo') codigo: string, @Body() data: ActualizarFacturaDto, @TokenActual() auth: string) {
         return this.facturaService.actualizar(codigo, data, auth);
     }
 
@@ -137,10 +152,10 @@ export class FacturaController {
     })
     @CodigoFactura()
     @ApiCreatedResponse({ description: 'Factura con el detalle nuevo', type: FacturaRespuesta })
-    @ApiBadRequestResponse({ description: 'Datos inválidos', type: ErrorRespuesta })
-    @NoExiste('La factura o el producto no existe')
+    @DatosInvalidos('Datos inválidos', ['cantidad must not be less than 1'])
+    @NoExiste('La factura o el producto no existe', 'Producto no encontrado')
     @ServicioCaido()
-    agregarDetalle(@Param('codigo') codigo: string, @Body() data: CrearDetalleDto, @Headers('authorization') auth: string) {
+    agregarDetalle(@Param('codigo') codigo: string, @Body() data: CrearDetalleDto, @TokenActual() auth: string) {
         return this.facturaService.agregarDetalle(codigo, data, auth);
     }
 
@@ -152,14 +167,14 @@ export class FacturaController {
     @CodigoFactura()
     @ApiParam({ name: 'detalleId', description: 'Número de la línea dentro de la factura', example: 1 })
     @ApiOkResponse({ description: 'Factura con el detalle actualizado', type: FacturaRespuesta })
-    @ApiBadRequestResponse({ description: 'Cuerpo vacío o datos inválidos', type: ErrorRespuesta })
-    @NoExiste('La factura, el detalle o el producto no existe')
+    @DatosInvalidos('Cuerpo vacío o datos inválidos', 'Debes enviar al menos un campo para actualizar')
+    @NoExiste('La factura, el detalle o el producto no existe', 'Detalle no encontrado')
     @ServicioCaido()
     actualizarDetalle(
         @Param('codigo') codigo: string,
         @Param('detalleId', ParseIntPipe) detalleId: number,
         @Body() data: ActualizarDetalleDto,
-        @Headers('authorization') auth: string,
+        @TokenActual() auth: string,
     ) {
         return this.facturaService.actualizarDetalle(codigo, detalleId, data, auth);
     }
@@ -170,7 +185,7 @@ export class FacturaController {
     @CodigoFactura()
     @ApiParam({ name: 'detalleId', description: 'Número de la línea dentro de la factura', example: 1 })
     @ApiOkResponse({ description: 'Factura sin el detalle', type: FacturaRespuesta })
-    @NoExiste('La factura o el detalle no existe')
+    @NoExiste('La factura o el detalle no existe', 'Detalle no encontrado')
     eliminarDetalle(@Param('codigo') codigo: string, @Param('detalleId', ParseIntPipe) detalleId: number) {
         return this.facturaService.eliminarDetalle(codigo, detalleId);
     }

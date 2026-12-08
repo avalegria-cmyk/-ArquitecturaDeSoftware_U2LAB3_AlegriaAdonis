@@ -59,7 +59,7 @@ export const modelos = [
       id_rol: campos.id_rol,
       rol: {
         type: "object",
-        properties: { nombre: { type: "string", enum: ["ADMINISTRADOR", "CLIENTE", "USUARIO"] } },
+        properties: { nombre: { type: "string", enum: ["ADMINISTRADOR", "CLIENTE", "USUARIO"], example: "CLIENTE" } },
       },
     },
   },

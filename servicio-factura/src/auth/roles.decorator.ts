@@ -13,3 +13,9 @@ export type Cuenta = { rol: Rol; codigo?: number };
 export const CuentaActual = createParamDecorator(
     (_dato: unknown, context: ExecutionContext): Cuenta => context.switchToHttp().getRequest().cuenta,
 );
+
+// Entrega el encabezado Authorization para reenviarlo a Cliente y Producto. Se usa en lugar de
+// @Headers('authorization') para que Swagger no lo muestre como un campo más: el token se pone en Authorize
+export const TokenActual = createParamDecorator(
+    (_dato: unknown, context: ExecutionContext): string | undefined => context.switchToHttp().getRequest().headers.authorization,
+);
