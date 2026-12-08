@@ -1,4 +1,4 @@
-# Práctica 3: microservicios con contenedores
+# Prácticas 3 y 4: microservicios con contenedores y documentación de APIs
 
 Sistema para gestionar clientes, productos y facturas.
 
@@ -62,7 +62,7 @@ Después ejecuta cada comando en una terminal distinta, dentro de la carpeta ind
 | api-gateway | - | `./mvnw spring-boot:run` |
 | frontend | `npm ci` | `npm run dev` |
 
-Así también se puede abrir Swagger en `/docs` de los puertos 3001, 3002 y 3003. Esos tres puertos usan HTTP porque solo se abren en este equipo. El gateway (https://localhost:3000) y el frontend (https://localhost:8080) usan el certificado de `secrets`.
+Así también se puede abrir Swagger UI en `/docs` de los puertos 3001, 3002 y 3003 (ver [Documentación de las APIs](#documentación-de-las-apis-práctica-4)). Esos tres puertos usan HTTP porque solo se abren en este equipo. El gateway (https://localhost:3000) y el frontend (https://localhost:8080) usan el certificado de `secrets`.
 
 ## Cuentas y roles
 
@@ -140,6 +140,25 @@ Para ver el registro de auditoría:
 ```bash
 docker compose exec api-gateway tail -n 20 /app/logs/auditoria.log
 ```
+
+## Documentación de las APIs (práctica 4)
+
+Cada componente genera su especificación OpenAPI y el gateway las junta en un solo Swagger UI:
+
+| Componente | Cómo se genera | Swagger UI local | Especificación a través del gateway |
+|---|---|---|---|
+| Gateway | Springdoc 3.2.1 (`OpenApiConfig.java` y anotaciones en los controladores) | https://localhost:3000/swagger-ui.html | https://localhost:3000/v3/api-docs |
+| Cliente | `@fastify/swagger` y `@fastify/swagger-ui` con los schemas de `src/config/swagger.ts` | http://localhost:3001/docs | https://localhost:3000/docs/cliente/json |
+| Producto | FastAPI, con `summary`, `description` y `responses` en cada ruta y los modelos Pydantic | http://localhost:3002/docs | https://localhost:3000/docs/producto/openapi.json |
+| Factura | `@nestjs/swagger` con `@ApiOperation`, `@ApiResponse` y `@ApiParam`, y los DTO | http://localhost:3003/docs | https://localhost:3000/docs/factura/openapi.json |
+
+Con Docker solo se abre el gateway: en https://localhost:3000/swagger-ui.html el menú **Select a definition** cambia entre el gateway y los tres servicios. Los puertos 3001, 3002 y 3003 solo responden cuando los servicios se ejecutan sin Docker.
+
+Para probar una ruta protegida desde Swagger UI: ejecuta `POST /api/auth/login` en la definición **Gateway**, copia el `token`, pulsa **Authorize** y pégalo. Las pruebas van al primer servidor de cada especificación, que es el gateway con HTTPS, así que pasan por el JWT, los roles y el límite de solicitudes igual que el frontend.
+
+- La documentación es pública y solo acepta GET. Tiene su propia cadena de seguridad en el gateway porque Swagger UI necesita cargar scripts y estilos, y la CSP de la API (`default-src 'none'`) los bloquearía.
+- Las rutas internas (`/interno/autenticar` y `/interno/stock/...`) no aparecen en la documentación.
+- `bash scripts/pruebas/documentacion.sh` revisa las cuatro especificaciones y que el gateway envíe `/api/clientes`, `/api/productos` y `/api/facturas` a su servicio. La colección de Postman tiene la carpeta **10. Documentación OpenAPI (Swagger)**.
 
 ## Pruebas
 

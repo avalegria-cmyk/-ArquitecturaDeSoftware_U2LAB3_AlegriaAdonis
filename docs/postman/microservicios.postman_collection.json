@@ -2584,7 +2584,171 @@
       ]
     },
     {
-      "name": "10. Límite de solicitudes",
+      "name": "10. Documentación OpenAPI (Swagger)",
+      "item": [
+        {
+          "name": "Swagger UI del gateway",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/swagger-ui.html"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 con HTML', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Content-Type')).to.include('text/html'); });",
+                  "pm.test('Es la página de Swagger UI', () => pm.expect(pm.response.text()).to.include('swagger-ui'));",
+                  "pm.test('Usa la CSP de la documentación', () => { pm.expect(pm.response.headers.get('Content-Security-Policy')).to.include(\"default-src 'self'\"); pm.response.to.have.header('X-Frame-Options', 'DENY'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Menú con las cuatro APIs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v3/api-docs/swagger-config"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "const nombres = pm.response.json().urls.map((u) => u.name);",
+                  "pm.test('Lista el gateway y los tres servicios', () => pm.expect(nombres).to.have.members(['Gateway', 'Servicio Cliente', 'Servicio Producto', 'Servicio Factura']));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI del gateway",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/v3/api-docs"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 con JSON', () => { pm.response.to.have.status(200); pm.response.to.be.json; });",
+                  "const spec = pm.response.json();",
+                  "pm.test('Documenta el inicio de sesión y el perfil', () => { pm.expect(spec.paths).to.have.property('/api/auth/login'); pm.expect(spec.paths).to.have.property('/api/auth/perfil'); });",
+                  "pm.test('No muestra la ruta interna /not-found', () => pm.expect(spec.paths).to.not.have.property('/not-found'));",
+                  "pm.test('Declara el esquema de seguridad JWT', () => pm.expect(spec.components.securitySchemes.bearerAuth.scheme).to.eql('bearer'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI del servicio Cliente",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/docs/cliente/json"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 con JSON', () => { pm.response.to.have.status(200); pm.response.to.be.json; });",
+                  "const spec = pm.response.json();",
+                  "pm.test('Es OpenAPI 3 con el título del servicio', () => { pm.expect(spec.openapi).to.match(/^3\\./); pm.expect(spec.info.title).to.eql('API Servicio Cliente'); });",
+                  "pm.test('Documenta las rutas públicas', () => { [\"/api/clientes\", \"/api/clientes/{codigo}\"].forEach((r) => pm.expect(spec.paths).to.have.property(r)); });",
+                  "pm.test('No muestra rutas internas', () => pm.expect(Object.keys(spec.paths).some((r) => r.startsWith('/interno'))).to.be.false);",
+                  "pm.test('Las pruebas apuntan al gateway con HTTPS', () => pm.expect(spec.servers[0].url).to.eql('https://localhost:3000'));",
+                  "pm.test('Incluye el modelo Cliente', () => pm.expect(spec.components.schemas).to.have.property('Cliente'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI del servicio Producto",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/docs/producto/openapi.json"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 con JSON', () => { pm.response.to.have.status(200); pm.response.to.be.json; });",
+                  "const spec = pm.response.json();",
+                  "pm.test('Es OpenAPI 3 con el título del servicio', () => { pm.expect(spec.openapi).to.match(/^3\\./); pm.expect(spec.info.title).to.eql('API Servicio Producto'); });",
+                  "pm.test('Documenta las rutas públicas', () => { [\"/api/productos\", \"/api/productos/{codigo}\"].forEach((r) => pm.expect(spec.paths).to.have.property(r)); });",
+                  "pm.test('No muestra rutas internas', () => pm.expect(Object.keys(spec.paths).some((r) => r.startsWith('/interno'))).to.be.false);",
+                  "pm.test('Las pruebas apuntan al gateway con HTTPS', () => pm.expect(spec.servers[0].url).to.eql('https://localhost:3000'));",
+                  "pm.test('Incluye el modelo ProductoCreate', () => pm.expect(spec.components.schemas).to.have.property('ProductoCreate'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "OpenAPI del servicio Factura",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/docs/factura/openapi.json"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 con JSON', () => { pm.response.to.have.status(200); pm.response.to.be.json; });",
+                  "const spec = pm.response.json();",
+                  "pm.test('Es OpenAPI 3 con el título del servicio', () => { pm.expect(spec.openapi).to.match(/^3\\./); pm.expect(spec.info.title).to.eql('API Servicio Factura'); });",
+                  "pm.test('Documenta las rutas públicas', () => { [\"/api/facturas\", \"/api/facturas/{codigo}\", \"/api/facturas/compras\", \"/api/facturas/{codigo}/detalle\"].forEach((r) => pm.expect(spec.paths).to.have.property(r)); });",
+                  "pm.test('No muestra rutas internas', () => pm.expect(Object.keys(spec.paths).some((r) => r.startsWith('/interno'))).to.be.false);",
+                  "pm.test('Las pruebas apuntan al gateway con HTTPS', () => pm.expect(spec.servers[0].url).to.eql('https://localhost:3000'));",
+                  "pm.test('Incluye el modelo FacturaRespuesta', () => pm.expect(spec.components.schemas).to.have.property('FacturaRespuesta'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "La documentación es de solo lectura",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/docs/cliente/json"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Un POST no entra sin token (401)', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11. Límite de solicitudes",
       "description": "El gateway permite 5 logins por minuto. Las carpetas 1 y 9 suman 6 intentos; espera un minuto antes de repetir la colección.",
       "item": [
         {
