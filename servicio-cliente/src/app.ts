@@ -1,15 +1,17 @@
 import fastify, { type FastifyError } from "fastify";
 import swagger from "@fastify/swagger";
 import swaggerUi from "@fastify/swagger-ui";
-import { swaggerConfig } from "./config/swagger";
+import { modelos, swaggerConfig } from "./config/swagger";
 import { clienteRouter, internoRouter } from "./routes/cliente.routes";
 
 export const crearApp = (logger = false) => {
   // bodyLimit: rechaza cuerpos mayores a 16 KB
   const app = fastify({ logger, bodyLimit: 16 * 1024 });
 
-  // Los schemas solo documentan; las validaciones están en validaciones.ts
+  // Los schemas solo documentan: no validan la entrada (eso está en validaciones.ts)
+  // ni recortan la respuesta, que sale tal como la arma el controlador
   app.setValidatorCompiler(() => () => true);
+  app.setSerializerCompiler(() => (datos) => JSON.stringify(datos));
 
   // Los errores internos se registran, pero no se muestran al cliente
   app.setErrorHandler((error: FastifyError, req, res) => {
@@ -22,7 +24,9 @@ export const crearApp = (logger = false) => {
   });
 
   // Swagger va antes de las rutas para poder documentarlas
+  for (const modelo of modelos) app.addSchema(modelo);
   app.register(swagger, swaggerConfig);
+  // La especificación queda en /docs/json; el gateway la publica en /docs/cliente/json
   app.register(swaggerUi, { routePrefix: "/docs" });
   app.register(clienteRouter, { prefix: "/api" });
   app.register(internoRouter);

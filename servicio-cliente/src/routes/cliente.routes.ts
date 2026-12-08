@@ -1,5 +1,12 @@
 import type { FastifyInstance } from "fastify";
-import { actualizarSchema, clienteSchema, loginSchema, rutaSchema } from "../config/swagger";
+import {
+  actualizarSchema,
+  consultarSchema,
+  crearSchema,
+  eliminarSchema,
+  listarSchema,
+  loginSchema,
+} from "../config/swagger";
 import { autorizar } from "../middlewares/auth";
 import { validarCodigo } from "../validaciones";
 import {
@@ -17,13 +24,13 @@ export const clienteRouter = async (app: FastifyInstance) => {
   // Protege todas las rutas de clientes
   app.addHook("onRequest", autorizar);
 
-  app.get("/clientes", rutaSchema, async () => listarClientes());
+  app.get("/clientes", listarSchema, async () => listarClientes());
 
-  app.get<Params>("/clientes/:codigo", rutaSchema, async (req) =>
+  app.get<Params>("/clientes/:codigo", consultarSchema, async (req) =>
     obtenerCliente(validarCodigo(req.params.codigo))
   );
 
-  app.post("/clientes", clienteSchema, async (req, res) => {
+  app.post("/clientes", crearSchema, async (req, res) => {
     const cliente = await crearCliente(req.body);
     return res.code(201).send(cliente);
   });
@@ -32,7 +39,7 @@ export const clienteRouter = async (app: FastifyInstance) => {
     actualizarCliente(validarCodigo(req.params.codigo), req.body, req.cuenta)
   );
 
-  app.delete<Params>("/clientes/:codigo", rutaSchema, async (req) =>
+  app.delete<Params>("/clientes/:codigo", eliminarSchema, async (req) =>
     eliminarCliente(validarCodigo(req.params.codigo), req.cuenta)
   );
 };
